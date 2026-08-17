@@ -1,0 +1,560 @@
+---
+title: "AOA -- Taxonomic Composition and Contributions to Inhibition Efficiency"
+date: "`r Sys.Date()`"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    toc_depth: 3
+    number_sections: true
+    theme: flatly
+    code_folding: hide
+    highlight: tango
+    df_print: paged
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = TRUE,
+  message = TRUE,
+  warning = FALSE,
+  out.width = "100%"
+)
+
+library(here)
+source(here::here("R", "config.R"))
+source(here::here("R", "utils.R"))
+
+paths <- get_paths("AOA", "02_contribution")
+input_dir <- here::here("AOA", "00_input")
+qc_tables <- here::here("AOA", "03_analysis", "01_QC", "tables")
+
+dir.create(paths$figures, recursive = TRUE, showWarnings = FALSE)
+dir.create(paths$tables, recursive = TRUE, showWarnings = FALSE)
+```
+
+# Overview
+
+This workflow generates the AOA taxonomic contribution plot used in Fig. 4d
+and the following supplementary tables:
+
+- **Supplementary Table S23.** Taxon-level contributions to AOA inhibition efficiency.
+- **Supplementary Table S24.** Relative abundance of AOA taxonomic groups in rhizosphere and unplanted samples.
+
+The current figure and tables use taxonomy level `L2`. Only `Rhizosphere` and
+`Unplanted` samples are retained. Rows labelled as `Rhizosphere-Extended` are
+excluded before rarefaction and therefore do not affect the results.
+
+# Libraries, parameters, and helpers
+
+```{r libraries-parameters-helpers}
+suppressPackageStartupMessages({
+  library(tidyverse)
+  library(vegan)
+  library(writexl)
+  library(janitor)
+  library(ggh4x)
+})
+
+STAGE_PLANTED <- c(
+  "Tillering", "Stem elongation", "Booting", "Flowering"
+)
+STAGE_UNPLANTED <- paste0("T", 1:6)
+STAGE_ALL <- c(STAGE_PLANTED, STAGE_UNPLANTED)
+
+GENO_PLANTED <- c("Roelfs_parent", "Roelfs_BNI", "Persia_44")
+GENO_ALL <- c(GENO_PLANTED, "Unplanted")
+COMP_LEVELS <- c("Rhizosphere", "Unplanted")
+
+CONTROL_GENOTYPE <- "Unplanted"
+CONTRIBUTION_LEVEL <- "L2"
+TOP_N_TAXA <- 12
+RAREFACTION_SEED <- 42
+TAX_COLS <- paste0("L", 1:11)
+
+normalize_taxon <- function(x) {
+  x <- trimws(as.character(x))
+  x[is.na(x) | x == "" | tolower(x) %in% c("na", "nan", "null")] <- "Unassigned"
+  x
+}
+
+safe_se <- function(x) {
+  x <- x[!is.na(x)]
+  if (length(x) <= 1) return(0)
+  sd(x) / sqrt(length(x))
+}
+
+AOA_L2_COLOURS <- c(
+  "NT-Alpha" = "#66C2A5",
+  "NS-Delta" = "#fb9a99",
+  "NP-Gamma" = "#8DA0CB",
+  "NS-Gamma" = "#FCCDE5",
+  "NP-Eta" = "#A6D854",
+  "NS-Beta" = "#FFD92F",
+  "Unassigned" = "#B3B3B3",
+  "NS-Alpha" = "#E5C494",
+  "NS-Zeta" = "#BC80BD",
+  "Other" = "grey85"
+)
+
+standardize_metadata <- function(df) {
+  janitor::clean_names(df) |>
+    rename(sampleID = sample_id) |>
+    mutate(
+      soil_compartment = case_when(
+        str_detect(tolower(soil_compartment), "extend") ~ NA_character_,
+        str_detect(tolower(soil_compartment), "rhizo") ~ "Rhizosphere",
+        TRUE ~ "Unplanted"
+      )
+    ) |>
+    filter(!is.na(soil_compartment)) |>
+    mutate(
+      sampleID = as.character(sampleID),
+      sampling_date = as.character(sampling_date),
+      genotype = if_else(
+        soil_compartment == "Unplanted",
+        "Unplanted",
+        as.character(genotype)
+      ),
+      stage = factor(as.character(stage), levels = STAGE_ALL),
+      genotype = factor(genotype, levels = GENO_ALL),
+      soil_compartment = factor(soil_compartment, levels = COMP_LEVELS),
+      replicate = as.character(replicate),
+      pot_id = as.character(pot_id)
+    )
+}
+```
+
+# Load, align, and rarefy sequencing data
+
+```{r sequencing-data}
+asv_mat <- read.csv(
+  file.path(qc_tables, "06_asv_clean_final.csv"),
+  check.names = FALSE
+) |>
+  column_to_rownames("ASV_ID") |>
+  as.matrix()
+mode(asv_mat) <- "integer"
+
+tax_df <- read.csv(
+  file.path(qc_tables, "06_tax_clean_final.csv"),
+  check.names = FALSE,
+  na.strings = c("", "NA", "NaN")
+) |>
+  column_to_rownames("ASV_ID") |>
+  as.data.frame(stringsAsFactors = FALSE)
+
+tax_df[, TAX_COLS] <- lapply(
+  tax_df[, TAX_COLS, drop = FALSE],
+  normalize_taxon
+)
+
+aoa_l2_colours <- AOA_L2_COLOURS
+
+aoa_l2_colour_key <- tibble(
+  L2 = names(aoa_l2_colours),
+  colour = unname(aoa_l2_colours)
+)
+
+write.csv(
+  aoa_l2_colour_key,
+  file.path(paths$tables, "AOA_L2_colour_key.csv"),
+  row.names = FALSE
+)
+
+meta_seq <- read.csv(
+  file.path(input_dir, "metadata2.csv"),
+  check.names = FALSE
+) |>
+  standardize_metadata()
+
+shared_samples <- intersect(colnames(asv_mat), meta_seq$sampleID)
+shared_asvs <- intersect(rownames(asv_mat), rownames(tax_df))
+stopifnot(length(shared_samples) > 0, length(shared_asvs) > 0)
+
+asv_mat <- asv_mat[shared_asvs, shared_samples, drop = FALSE]
+tax_df <- tax_df[shared_asvs, , drop = FALSE]
+meta_seq <- meta_seq |>
+  filter(sampleID %in% shared_samples) |>
+  distinct(sampleID, .keep_all = TRUE) |>
+  arrange(match(sampleID, shared_samples))
+
+library_sizes <- colSums(asv_mat)
+rare_depth <- min(library_sizes)
+
+library_summary <- tibble(
+  sampleID = names(library_sizes),
+  library_size = as.integer(library_sizes)
+) |>
+  arrange(library_size)
+
+set.seed(RAREFACTION_SEED)
+asv_rare <- t(vegan::rrarefy(t(asv_mat), sample = rare_depth))
+mode(asv_rare) <- "integer"
+
+write.csv(
+  library_summary,
+  file.path(paths$tables, "AOA_library_sizes_and_rarefaction_depth.csv"),
+  row.names = FALSE
+)
+```
+
+# Taxonomic relative abundance
+
+```{r taxonomic-relative-abundance}
+map_table <- tibble(
+  ASV_ID = rownames(tax_df),
+  taxon = normalize_taxon(tax_df[[CONTRIBUTION_LEVEL]])
+)
+
+count_long <- as.data.frame(asv_rare) |>
+  rownames_to_column("ASV_ID") |>
+  pivot_longer(-ASV_ID, names_to = "sampleID", values_to = "count") |>
+  inner_join(map_table, by = "ASV_ID") |>
+  group_by(sampleID, taxon) |>
+  summarise(count = sum(count), .groups = "drop")
+
+sample_taxon <- expand_grid(
+  sampleID = meta_seq$sampleID,
+  taxon = sort(unique(map_table$taxon))
+) |>
+  left_join(count_long, by = c("sampleID", "taxon")) |>
+  mutate(count = replace_na(count, 0L)) |>
+  left_join(meta_seq, by = "sampleID") |>
+  group_by(sampleID) |>
+  mutate(
+    sample_total = sum(count),
+    rel = count / sample_total
+  ) |>
+  ungroup()
+
+relative_abundance_summary <- sample_taxon |>
+  group_by(soil_compartment, stage, genotype, taxon) |>
+  summarise(
+    n_rep = n_distinct(sampleID),
+    mean_relative_abundance = mean(rel, na.rm = TRUE),
+    sd_relative_abundance = sd(rel, na.rm = TRUE),
+    se_relative_abundance = safe_se(rel),
+    mean_relative_abundance_percent = mean_relative_abundance * 100,
+    se_relative_abundance_percent = se_relative_abundance * 100,
+    .groups = "drop"
+  )
+```
+
+# qPCR matching and absolute abundance
+
+```{r qpcr-absolute-abundance}
+qpcr_clean <- read.csv(
+  file.path(input_dir, "data_raw_cleaned.csv"),
+  check.names = FALSE
+) |>
+  janitor::clean_names() |>
+  transmute(
+    pot_id = as.character(pot_id),
+    aoa_copies_g = as.numeric(aoa_rhizo),
+    inhibition_pct = as.numeric(inhib_aoa_rhizo)
+  ) |>
+  distinct(pot_id, .keep_all = TRUE)
+
+meta_bridge <- meta_seq |>
+  select(
+    sampleID, pot_id, sampling_date, genotype,
+    soil_compartment, stage, replicate
+  ) |>
+  left_join(qpcr_clean, by = "pot_id")
+
+absolute_abundance <- sample_taxon |>
+  select(sampleID, taxon, count, sample_total, rel) |>
+  left_join(meta_bridge, by = "sampleID") |>
+  mutate(abs_copies = rel * aoa_copies_g)
+```
+
+# Taxon contributions to AOA inhibition efficiency
+
+```{r contribution-analysis}
+control_taxon <- absolute_abundance |>
+  filter(genotype == CONTROL_GENOTYPE, !is.na(sampling_date)) |>
+  group_by(sampling_date, taxon) |>
+  summarise(
+    control_mean_abs = mean(abs_copies, na.rm = TRUE),
+    control_n = n_distinct(sampleID),
+    .groups = "drop"
+  )
+
+control_total <- absolute_abundance |>
+  filter(
+    genotype == CONTROL_GENOTYPE,
+    !is.na(sampling_date),
+    !is.na(aoa_copies_g)
+  ) |>
+  distinct(sampleID, sampling_date, aoa_copies_g) |>
+  group_by(sampling_date) |>
+  summarise(
+    control_mean_total = mean(aoa_copies_g, na.rm = TRUE),
+    control_n_total = n_distinct(sampleID),
+    .groups = "drop"
+  )
+
+contribution_sample <- absolute_abundance |>
+  filter(
+    genotype %in% GENO_PLANTED,
+    soil_compartment == "Rhizosphere",
+    !is.na(sampling_date),
+    !is.na(aoa_copies_g)
+  ) |>
+  left_join(control_taxon, by = c("sampling_date", "taxon")) |>
+  left_join(control_total, by = "sampling_date") |>
+  filter(!is.na(control_mean_abs), !is.na(control_mean_total)) |>
+  mutate(
+    delta_abs = control_mean_abs - abs_copies,
+    contrib_pct = delta_abs / control_mean_total * 100,
+    expected_inhib_pct =
+      (control_mean_total - aoa_copies_g) / control_mean_total * 100
+  )
+
+contribution_sample_qc <- contribution_sample |>
+  group_by(
+    sampleID, pot_id, sampling_date, soil_compartment,
+    stage, genotype, replicate
+  ) |>
+  summarise(
+    control_mean_total = first(control_mean_total),
+    aoa_copies_g = first(aoa_copies_g),
+    observed_inhibition_pct = first(inhibition_pct),
+    expected_inhib_pct = first(expected_inhib_pct),
+    net_attr_pct = sum(contrib_pct, na.rm = TRUE),
+    .groups = "drop"
+  ) |>
+  mutate(
+    attr_minus_expected = net_attr_pct - expected_inhib_pct,
+    attr_minus_observed = net_attr_pct - observed_inhibition_pct
+  )
+
+contribution_summary <- contribution_sample |>
+  group_by(soil_compartment, stage, genotype, taxon) |>
+  summarise(
+    n_rep = n_distinct(sampleID),
+    mean_contrib_pct = mean(contrib_pct, na.rm = TRUE),
+    sd_contrib_pct = sd(contrib_pct, na.rm = TRUE),
+    se_contrib_pct = safe_se(contrib_pct),
+    mean_delta_abs = mean(delta_abs, na.rm = TRUE),
+    mean_sample_abs = mean(abs_copies, na.rm = TRUE),
+    mean_control_abs = mean(control_mean_abs, na.rm = TRUE),
+    .groups = "drop"
+  ) |>
+  mutate(
+    direction = case_when(
+      mean_contrib_pct > 0 ~ "Suppressed",
+      mean_contrib_pct < 0 ~ "Enhanced",
+      TRUE ~ "Neutral"
+    )
+  ) |>
+  arrange(stage, genotype, desc(mean_contrib_pct))
+
+contribution_total_summary <- contribution_sample_qc |>
+  group_by(soil_compartment, stage, genotype) |>
+  summarise(
+    n_rep = n_distinct(sampleID),
+    mean_expected_inhib_pct = mean(expected_inhib_pct, na.rm = TRUE),
+    mean_observed_inhib_pct = mean(observed_inhibition_pct, na.rm = TRUE),
+    mean_net_attr_pct = mean(net_attr_pct, na.rm = TRUE),
+    se_net_attr_pct = safe_se(net_attr_pct),
+    mean_attr_minus_expected = mean(attr_minus_expected, na.rm = TRUE),
+    mean_attr_minus_observed = mean(attr_minus_observed, na.rm = TRUE),
+    .groups = "drop"
+  )
+```
+
+# Fig. 4d
+
+```{r fig4d-data-and-plot, fig.width=16, fig.height=10}
+top_taxa <- contribution_summary |>
+  group_by(taxon) |>
+  summarise(
+    score = max(abs(mean_contrib_pct), na.rm = TRUE),
+    .groups = "drop"
+  ) |>
+  arrange(desc(score)) |>
+  slice_head(n = TOP_N_TAXA) |>
+  pull(taxon)
+
+fig4d_stacked <- contribution_summary |>
+  filter(
+    !is.na(taxon),
+    !is.na(stage),
+    !is.na(genotype),
+    is.finite(mean_contrib_pct),
+    mean_contrib_pct != 0
+  ) |>
+  mutate(taxon_plot = if_else(taxon %in% top_taxa, taxon, "Other")) |>
+  group_by(soil_compartment, stage, genotype, taxon_plot) |>
+  summarise(
+    mean_contrib_pct = sum(mean_contrib_pct),
+    .groups = "drop"
+  ) |>
+  mutate(
+    stage = factor(stage, levels = STAGE_PLANTED),
+    genotype = factor(genotype, levels = GENO_PLANTED),
+    soil_compartment = factor(soil_compartment, levels = "Rhizosphere")
+  )
+
+fig4d_observed <- contribution_total_summary |>
+  filter(
+    soil_compartment == "Rhizosphere",
+    !is.na(mean_observed_inhib_pct),
+    is.finite(mean_observed_inhib_pct)
+  ) |>
+  mutate(
+    stage = factor(stage, levels = STAGE_PLANTED),
+    genotype = factor(genotype, levels = GENO_PLANTED),
+    soil_compartment = factor(soil_compartment, levels = "Rhizosphere")
+  )
+
+stopifnot(nrow(fig4d_stacked) > 0)
+
+taxa_levels <- fig4d_stacked |>
+  group_by(taxon_plot) |>
+  summarise(score = max(abs(mean_contrib_pct)), .groups = "drop") |>
+  arrange(desc(score)) |>
+  pull(taxon_plot)
+taxa_levels <- c(setdiff(taxa_levels, "Other"), intersect("Other", taxa_levels))
+
+fig4d_stacked <- fig4d_stacked |>
+  mutate(taxon_plot = factor(taxon_plot, levels = taxa_levels))
+
+fig4d <- ggplot(
+  fig4d_stacked,
+  aes(stage, mean_contrib_pct, fill = taxon_plot)
+) +
+  geom_hline(
+    yintercept = 0,
+    linetype = "dashed",
+    colour = "grey50",
+    linewidth = 0.25
+  ) +
+  geom_col(width = 0.6, colour = "white", linewidth = 0.15) +
+  geom_line(
+    data = fig4d_observed,
+    aes(stage, mean_observed_inhib_pct, group = 1),
+    inherit.aes = FALSE,
+    colour = "grey15",
+    linewidth = 0.25
+  ) +
+  geom_point(
+    data = fig4d_observed,
+    aes(stage, mean_observed_inhib_pct),
+    inherit.aes = FALSE,
+    shape = 21,
+    fill = "white",
+    colour = "black",
+    size = 1.7,
+    stroke = 0.25
+  ) +
+  ggh4x::facet_grid2(
+    soil_compartment ~ genotype,
+    drop = FALSE,
+    axes = "all",
+    remove_labels = "y"
+  ) +
+  ggh4x::force_panelsizes(
+    rows = grid::unit(3.5, "cm"),
+    cols = grid::unit(3.5, "cm")
+  ) +
+  scale_fill_manual(
+    values = aoa_l2_colours,
+    breaks = taxa_levels,
+    drop = FALSE,
+    name = CONTRIBUTION_LEVEL
+  ) +
+  scale_x_discrete(drop = FALSE) +
+  scale_y_continuous(
+    labels = function(x) paste0(round(x, 1)),
+    expand = expansion(mult = c(0.05, 0.08))
+  ) +
+  labs(
+    title = paste0("Stacked taxon contributions — ", CONTRIBUTION_LEVEL),
+    subtitle = "Positive = inhibition; Negative = promotion | ○ observed | vs Unplanted",
+    x = NULL,
+    y = "Inhibition efficiency (%)"
+  ) +
+  theme_microbiome(x_angle = 25) +
+  theme(legend.position = "right")
+
+print(fig4d)
+save_figure(
+  fig4d,
+  paths$figures,
+  "Fig4d_AOA_taxon_contributions",
+  width = 16,
+  height = 10
+)
+```
+
+# Export tables
+
+```{r export-tables}
+table_s23 <- contribution_summary |>
+  mutate(across(where(is.factor), as.character))
+
+table_s24 <- relative_abundance_summary |>
+  filter(soil_compartment %in% c("Rhizosphere", "Unplanted")) |>
+  mutate(across(where(is.factor), as.character))
+
+write.csv(
+  table_s23,
+  file.path(
+    paths$tables,
+    "Supplementary_Table_S23_AOA_taxon_contributions.csv"
+  ),
+  row.names = FALSE
+)
+
+write.csv(
+  table_s24,
+  file.path(
+    paths$tables,
+    "Supplementary_Table_S24_AOA_taxon_relative_abundance.csv"
+  ),
+  row.names = FALSE
+)
+
+writexl::write_xlsx(
+  list("AOA taxon contributions" = table_s23),
+  file.path(
+    paths$tables,
+    "Supplementary_Table_S23_AOA_taxon_contributions.xlsx"
+  )
+)
+
+writexl::write_xlsx(
+  list("AOA taxon relative abundance" = table_s24),
+  file.path(
+    paths$tables,
+    "Supplementary_Table_S24_AOA_taxon_relative_abundance.xlsx"
+  )
+)
+
+write.csv(
+  fig4d_stacked,
+  file.path(paths$tables, "Fig4d_stacked_taxon_contributions.csv"),
+  row.names = FALSE
+)
+
+write.csv(
+  fig4d_observed,
+  file.path(paths$tables, "Fig4d_observed_inhibition.csv"),
+  row.names = FALSE
+)
+
+write.csv(
+  contribution_total_summary,
+  file.path(paths$tables, "AOA_observed_expected_inhibition_check.csv"),
+  row.names = FALSE
+)
+```
+
+# Session information
+
+```{r session-information}
+sessionInfo()
+```

@@ -1,0 +1,405 @@
+---
+title: "16S -- ASV and Taxonomy Cleaning"
+author: "Xiaoping Fan"
+date: "`r Sys.Date()`"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    toc_depth: 3
+    number_sections: true
+    theme: flatly
+    code_folding: hide
+    highlight: tango
+    df_print: paged
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = TRUE,
+  message = TRUE,
+  warning = FALSE,
+  out.width = "100%"
+)
+
+library(here)
+source(here::here("R", "config.R"))
+source(here::here("R", "utils.R"))
+
+paths <- get_paths("16S", "01_QC")
+input_dir <- here::here("16S", "00_input")
+
+dir.create(paths$tables, recursive = TRUE, showWarnings = FALSE)
+```
+
+# Overview
+
+This workflow cleans the 16S ASV and taxonomy tables for downstream analyses.
+Singleton ASVs, mitochondrial sequences and chloroplast sequences are removed.
+Non-singleton ASVs detected in only one sample are retained. Missing taxonomy
+values are reported and filled with `Unassigned`.
+
+# Libraries and parameters
+
+```{r libraries-parameters}
+library(tidyverse)
+library(purrr)
+
+options(stringsAsFactors = FALSE)
+
+TAX_COLS <- c(
+  "Kingdom", "Phylum", "Class", "Order",
+  "Family", "Genus", "Species"
+)
+
+SEQ_COL <- "sequence"
+```
+
+# Read input files
+
+```{r read-input}
+find_input_file <- function(stem) {
+  tsv <- file.path(input_dir, paste0(stem, ".tsv"))
+  csv <- file.path(input_dir, paste0(stem, ".csv"))
+
+  if (file.exists(tsv)) {
+    data <- read.delim(
+      tsv,
+      check.names = FALSE,
+      na.strings = c("", "NA", "NaN")
+    )
+    write.csv(data, csv, row.names = FALSE)
+    return(csv)
+  }
+
+  if (file.exists(csv)) {
+    return(csv)
+  }
+
+  stop("Missing input file: ", stem, ".tsv or ", stem, ".csv")
+}
+
+asv_raw <- read.csv(
+  find_input_file("asv_table"),
+  check.names = FALSE
+)
+
+tax_raw <- read.csv(
+  find_input_file("taxonomy_table"),
+  check.names = FALSE,
+  na.strings = c("", "NA", "NaN")
+)
+
+stopifnot(
+  "ASV_ID" %in% names(asv_raw),
+  "ASV_ID" %in% names(tax_raw),
+  all(TAX_COLS %in% names(tax_raw))
+)
+
+asv_mat <- asv_raw |>
+  column_to_rownames("ASV_ID") |>
+  as.matrix()
+
+mode(asv_mat) <- "numeric"
+
+tax_df <- tax_raw |>
+  column_to_rownames("ASV_ID")
+
+shared_asvs <- intersect(rownames(asv_mat), rownames(tax_df))
+asv_mat <- asv_mat[shared_asvs, , drop = FALSE]
+tax_df <- tax_df[shared_asvs, , drop = FALSE]
+
+reference_reads <- sum(asv_mat)
+
+pipeline_statistics <- tibble(
+  step = "Aligned input tables",
+  n_samples = ncol(asv_mat),
+  n_ASVs = nrow(asv_mat),
+  total_reads = reference_reads,
+  reads_retained_percent = 100,
+  n_flagged = NA_integer_
+)
+```
+
+# Rename ASVs
+
+```{r rename-asvs}
+asv_id_map <- tibble(
+  ASV_ID_original = rownames(asv_mat),
+  ASV_ID = sprintf("ASV_%05d", seq_len(nrow(asv_mat)))
+)
+
+rownames(asv_mat) <- asv_id_map$ASV_ID
+tax_df <- tax_df[asv_id_map$ASV_ID_original, , drop = FALSE]
+rownames(tax_df) <- asv_id_map$ASV_ID
+
+write.csv(
+  asv_id_map,
+  file.path(paths$tables, "ASV_ID_mapping.csv"),
+  row.names = FALSE
+)
+
+pipeline_statistics <- add_row(
+  pipeline_statistics,
+  step = "ASVs renamed",
+  n_samples = ncol(asv_mat),
+  n_ASVs = nrow(asv_mat),
+  total_reads = sum(asv_mat),
+  reads_retained_percent = sum(asv_mat) / reference_reads * 100,
+  n_flagged = NA_integer_
+)
+```
+
+# Singleton statistics and removal
+
+```{r singleton-removal}
+total_reads_by_asv <- rowSums(asv_mat)
+prevalence_samples <- rowSums(asv_mat > 0)
+
+is_singleton <- total_reads_by_asv == 1 & prevalence_samples == 1
+is_unique_non_singleton <- prevalence_samples == 1 & !is_singleton
+is_non_unique <- prevalence_samples >= 2
+
+singleton_overall_statistics <- tibble(
+  category = c("Singleton", "Unique non-singleton", "Non-unique"),
+  n_ASVs = c(
+    sum(is_singleton),
+    sum(is_unique_non_singleton),
+    sum(is_non_unique)
+  ),
+  n_reads = c(
+    sum(asv_mat[is_singleton, , drop = FALSE]),
+    sum(asv_mat[is_unique_non_singleton, , drop = FALSE]),
+    sum(asv_mat[is_non_unique, , drop = FALSE])
+  )
+) |>
+  mutate(
+    ASV_percent = n_ASVs / nrow(asv_mat) * 100,
+    read_percent = n_reads / sum(asv_mat) * 100
+  )
+
+singleton_per_sample_statistics <- map_dfr(
+  colnames(asv_mat),
+  function(sample_id) {
+    values <- asv_mat[, sample_id]
+
+    tibble(
+      sampleID = sample_id,
+      total_ASVs = sum(values > 0),
+      total_reads = sum(values),
+      singleton_ASVs = sum(values[is_singleton] > 0),
+      singleton_reads = sum(values[is_singleton]),
+      unique_non_singleton_ASVs =
+        sum(values[is_unique_non_singleton] > 0),
+      unique_non_singleton_reads =
+        sum(values[is_unique_non_singleton])
+    )
+  }
+)
+
+write.csv(
+  singleton_overall_statistics,
+  file.path(paths$tables, "singleton_overall_statistics.csv"),
+  row.names = FALSE
+)
+
+write.csv(
+  singleton_per_sample_statistics,
+  file.path(paths$tables, "singleton_per_sample_statistics.csv"),
+  row.names = FALSE
+)
+
+write.csv(
+  tibble(
+    ASV_ID = rownames(asv_mat),
+    is_singleton,
+    is_unique_non_singleton,
+    prevalence_samples,
+    total_reads = total_reads_by_asv
+  ),
+  file.path(paths$tables, "singleton_flags.csv"),
+  row.names = FALSE
+)
+
+asv_no_singleton <- asv_mat[!is_singleton, , drop = FALSE]
+tax_no_singleton <- tax_df[rownames(asv_no_singleton), , drop = FALSE]
+
+pipeline_statistics <- add_row(
+  pipeline_statistics,
+  step = "Singleton ASVs removed",
+  n_samples = ncol(asv_no_singleton),
+  n_ASVs = nrow(asv_no_singleton),
+  total_reads = sum(asv_no_singleton),
+  reads_retained_percent =
+    sum(asv_no_singleton) / reference_reads * 100,
+  n_flagged = NA_integer_
+)
+```
+
+# Remove mitochondria and chloroplast ASVs
+
+```{r remove-mitochondria-chloroplast}
+taxonomy_matrix <- tax_no_singleton[, TAX_COLS, drop = FALSE]
+
+contains_term <- function(values, term) {
+  any(grepl(term, values[!is.na(values)], ignore.case = TRUE))
+}
+
+is_mitochondria <- apply(
+  taxonomy_matrix,
+  1,
+  contains_term,
+  term = "mitochondria"
+)
+
+is_chloroplast <- apply(
+  taxonomy_matrix,
+  1,
+  contains_term,
+  term = "chloroplast"
+)
+
+remove_organelle <- is_mitochondria | is_chloroplast
+
+write.csv(
+  tibble(
+    ASV_ID = rownames(taxonomy_matrix),
+    is_mitochondria,
+    is_chloroplast,
+    removed = remove_organelle
+  ),
+  file.path(paths$tables, "mitochondria_chloroplast_flags.csv"),
+  row.names = FALSE
+)
+
+tax_cleaned <- tax_no_singleton[!remove_organelle, , drop = FALSE]
+asv_cleaned <- asv_no_singleton[rownames(tax_cleaned), , drop = FALSE]
+
+pipeline_statistics <- add_row(
+  pipeline_statistics,
+  step = "Mitochondria and chloroplast ASVs removed",
+  n_samples = ncol(asv_cleaned),
+  n_ASVs = nrow(asv_cleaned),
+  total_reads = sum(asv_cleaned),
+  reads_retained_percent = sum(asv_cleaned) / reference_reads * 100,
+  n_flagged = NA_integer_
+)
+```
+
+# Missing taxonomy statistics
+
+```{r missing-taxonomy}
+taxonomy_values <- tax_cleaned[, TAX_COLS, drop = FALSE]
+
+all_taxonomy_missing <- apply(
+  taxonomy_values,
+  1,
+  function(x) all(is.na(x))
+)
+
+missing_taxonomy_by_level <- tibble(
+  taxonomy_level = TAX_COLS,
+  n_missing = colSums(is.na(taxonomy_values)),
+  missing_percent =
+    colSums(is.na(taxonomy_values)) / nrow(taxonomy_values) * 100
+)
+
+write.csv(
+  tibble(
+    ASV_ID = rownames(tax_cleaned),
+    all_taxonomy_missing
+  ),
+  file.path(paths$tables, "missing_taxonomy_flags.csv"),
+  row.names = FALSE
+)
+
+write.csv(
+  missing_taxonomy_by_level,
+  file.path(paths$tables, "missing_taxonomy_by_level.csv"),
+  row.names = FALSE
+)
+
+pipeline_statistics <- add_row(
+  pipeline_statistics,
+  step = "Missing taxonomy checked",
+  n_samples = ncol(asv_cleaned),
+  n_ASVs = nrow(asv_cleaned),
+  total_reads = sum(asv_cleaned),
+  reads_retained_percent = sum(asv_cleaned) / reference_reads * 100,
+  n_flagged = sum(all_taxonomy_missing)
+)
+```
+
+# Fill missing taxonomy and export clean data
+
+```{r export-clean-data}
+tax_final <- as.data.frame(tax_cleaned)
+
+tax_final[TAX_COLS] <- lapply(
+  tax_final[TAX_COLS],
+  function(x) {
+    x <- as.character(x)
+    x[is.na(x) | trimws(x) == ""] <- "Unassigned"
+    x
+  }
+)
+
+asv_final <- asv_cleaned[rownames(tax_final), , drop = FALSE]
+
+write.csv(
+  rownames_to_column(as.data.frame(asv_final), "ASV_ID"),
+  file.path(paths$tables, "asv_clean_final.csv"),
+  row.names = FALSE
+)
+
+write.csv(
+  rownames_to_column(tax_final, "ASV_ID"),
+  file.path(paths$tables, "tax_clean_final.csv"),
+  row.names = FALSE
+)
+
+stopifnot(SEQ_COL %in% names(tax_final))
+
+sequence_table <- tax_final |>
+  rownames_to_column("ASV_ID") |>
+  select(ASV_ID, all_of(SEQ_COL))
+
+fasta_lines <- map_chr(
+  seq_len(nrow(sequence_table)),
+  function(i) {
+    paste0(
+      ">", sequence_table$ASV_ID[i], "\n",
+      sequence_table[[SEQ_COL]][i]
+    )
+  }
+)
+
+writeLines(
+  fasta_lines,
+  file.path(paths$tables, "ASV_clean_final.fasta")
+)
+
+pipeline_statistics <- add_row(
+  pipeline_statistics,
+  step = "Final clean data",
+  n_samples = ncol(asv_final),
+  n_ASVs = nrow(asv_final),
+  total_reads = sum(asv_final),
+  reads_retained_percent = sum(asv_final) / reference_reads * 100,
+  n_flagged = NA_integer_
+)
+
+write.csv(
+  pipeline_statistics,
+  file.path(paths$tables, "pipeline_statistics.csv"),
+  row.names = FALSE
+)
+
+pipeline_statistics
+```
+
+# Session information
+
+```{r session-information}
+sessionInfo()
+```

@@ -1,0 +1,712 @@
+---
+title: "Rhizosphere qPCR inhibition"
+author: "Xiaoping Fan"
+date: "`r Sys.Date()`"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    toc_depth: 3
+    code_folding: hide
+    theme: flatly
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = TRUE,
+  warning = FALSE,
+  message = FALSE,
+  fig.width = 8,
+  fig.height = 4.5
+)
+
+source(here::here("R", "config.R"))
+source(here::here("R", "utils.R"))
+source(here::here("R", "bni_profiles_helpers.R"))
+
+library(dplyr)
+library(tidyr)
+library(purrr)
+library(tibble)
+library(stringr)
+library(ggplot2)
+library(grid)
+library(ggh4x)
+library(car)
+library(emmeans)
+library(multcomp)
+library(nlme)
+library(openxlsx)
+
+paths <- get_paths(ANALYSIS_STEPS[["bni_profiles"]])
+figure_dir <- file.path(paths$figures, "rhizosphere_qpcr")
+table_dir <- file.path(paths$tables, "rhizosphere_qpcr")
+
+walk(
+  c(figure_dir, table_dir),
+  dir.create,
+  recursive = TRUE,
+  showWarnings = FALSE
+)
+```
+
+## Purpose
+
+This document contains two supplementary rhizosphere qPCR inhibition analyses:
+
+1. 16S rRNA gene (Prokaryotes) inhibition across developmental stages, using
+   the same Gaussian-GLS workflow and plotting function as the individual qAOA
+   and qAOB indicators;
+2. comparison of AOA, Prokaryotes and AOB inhibition within each genotype and
+   developmental stage. This auxiliary comparison uses the same Gaussian-GLS
+   modelling principle as the existing indicator analyses and does not include
+   a repeated-measures/random-effect structure.
+
+## 1. Input data and plotting constants
+
+```{r input-data}
+data_raw <- readRDS(INPUT$raw) |>
+  set_factor_levels()
+
+planted_genotypes <- setdiff(genotype_levels, "Unplanted")
+planted_cols <- genotype_cols[planted_genotypes]
+planted_fill_cols <- genotype_fill_cols[planted_genotypes]
+
+# Needed by make_indicator_panel().
+short_labels <- c(
+  inhib_aoa_rhizo = "qAOA",
+  inhib_16s_rhizo = "Prokaryotes",
+  inhib_aob_rhizo = "qAOB"
+)
+
+qpcr_target_levels <- c("AOA", "Prokaryotes", "AOB")
+
+qpcr_target_cols <- c(
+  "AOA" = "#e9a3c9",
+  "Prokaryotes" = "#999999",
+  "AOB" = "#a1d76a"
+)
+
+genotype_plot_labels <- c(
+  "Roelfs_parent" = "Roelfs parent",
+  "Roelfs_BNI" = "Roelfs BNI",
+  "Persia_44" = "Persia 44"
+)
+
+required_columns <- c(
+  "condition", "genotype", "stage", "replicate", "pot_id",
+  "bac16s_rhizo", "inhib_16s_rhizo",
+  "inhib_aoa_rhizo", "inhib_aob_rhizo"
+)
+
+missing_columns <- setdiff(required_columns, names(data_raw))
+if (length(missing_columns) > 0) {
+  stop(
+    "Missing required columns in INPUT$raw: ",
+    paste(missing_columns, collapse = ", ")
+  )
+}
+```
+
+## 2. 16S rRNA gene inhibition
+
+The 16S inhibition response is analysed exactly as the qAOA and qAOB
+inhibition responses in `03_bni_profiles.Rmd`: `run_gaussian_response()` is
+used with Tukey-adjusted genotype comparisons, and the existing
+`make_indicator_panel()` function is used for plotting.
+
+```{r qpcr-16s-statistics}
+inhib_16s_result <- run_gaussian_response(
+  data_raw,
+  "inhib_16s_rhizo",
+  cld_adjust = "tukey"
+)
+```
+
+```{r qpcr-16s-plot, fig.width=5, fig.height=4.5}
+fig_16s_inhibition <- make_indicator_panel(
+  inhib_16s_result$summary,
+  "inhib_16s_rhizo",
+  "Soil",
+  show_y_axis = TRUE,
+  show_condition_tag = FALSE,
+  y_limits = c(NA, 100)
+)
+
+fig_16s_inhibition
+
+save_figure(
+  fig_16s_inhibition,
+  figure_dir,
+  "Fig_16S_rhizosphere_inhibition",
+  width = 5,
+  height = 4.5
+)
+```
+
+```{r qpcr-16s-export}
+fig_16s_source <- summary_with_replicates(
+  data_raw,
+  inhib_16s_result$summary,
+  "inhib_16s_rhizo",
+  "Soil"
+)
+
+fig_16s_raw_qpcr <- data_raw |>
+  filter(condition == "Soil") |>
+  dplyr::select(
+    condition,
+    genotype,
+    stage,
+    replicate,
+    pot_id,
+    any_of("xiaoping_pot_id"),
+    bac16s_rhizo,
+    inhib_16s_rhizo
+  ) |>
+  arrange(stage, genotype, replicate)
+
+write_workbook(
+  list(
+    Source_data = fig_16s_source,
+    Raw_qPCR = fig_16s_raw_qpcr,
+    Model_selection = inhib_16s_result$model_info,
+    Joint_global = inhib_16s_result$joint_global,
+    Joint_condition = inhib_16s_result$joint_condition,
+    Condition_contrasts = inhib_16s_result$condition_contrasts,
+    Pairwise_genotype = inhib_16s_result$pairwise,
+    CLD = inhib_16s_result$cld,
+    Descriptive = inhib_16s_result$summary,
+    Cell_counts = inhib_16s_result$cell_counts,
+    Diagnostics = inhib_16s_result$diagnostics
+  ),
+  file.path(
+    table_dir,
+    "Rhizosphere_16S_inhibition_statistics.xlsx"
+  )
+)
+```
+
+## 3. AOA, Prokaryotes and AOB inhibition within genotype
+
+This is an auxiliary comparison of the three qPCR inhibition responses. The
+analysis follows the same Gaussian-GLS principle used elsewhere in the BNI
+indicator workflow. A Gaussian GLS model with equal residual variance is
+compared with a GLS model allowing target-specific residual variance using
+`varIdent`. The heterogeneous model is retained only when REML AIC improves by
+more than 2. No repeated-measures or random-effect structure is included in this
+supplementary comparison.
+
+### 3.1 Long-format data
+
+```{r qpcr-target-long}
+qpcr_target_long <- data_raw |>
+  filter(
+    condition == "Soil",
+    genotype %in% planted_genotypes
+  ) |>
+  dplyr::select(
+    condition,
+    genotype,
+    stage,
+    replicate,
+    pot_id,
+    any_of("xiaoping_pot_id"),
+    inhib_aoa_rhizo,
+    inhib_16s_rhizo,
+    inhib_aob_rhizo
+  ) |>
+  pivot_longer(
+    cols = c(
+      inhib_aoa_rhizo,
+      inhib_16s_rhizo,
+      inhib_aob_rhizo
+    ),
+    names_to = "target_variable",
+    values_to = "inhibition"
+  ) |>
+  mutate(
+    target = factor(
+      target_variable,
+      levels = c(
+        "inhib_aoa_rhizo",
+        "inhib_16s_rhizo",
+        "inhib_aob_rhizo"
+      ),
+      labels = qpcr_target_levels
+    ),
+    genotype = factor(
+      genotype,
+      levels = planted_genotypes
+    ),
+    stage = factor(
+      stage,
+      levels = stage_levels
+    )
+  ) |>
+  filter(!is.na(inhibition)) |>
+  droplevels() |>
+  arrange(genotype, stage, target, replicate)
+
+qpcr_target_counts <- qpcr_target_long |>
+  count(
+    genotype,
+    stage,
+    target,
+    name = "n"
+  ) |>
+  arrange(genotype, stage, target)
+
+qpcr_target_counts
+```
+
+### 3.2 Gaussian-GLS model
+
+The fixed-effect structure is `genotype × stage × target`. Equal residual
+variance and target-specific residual variance are compared using REML AIC,
+matching the variance-selection logic used for the individual Gaussian-GLS
+analyses.
+
+```{r qpcr-target-statistics}
+# ------------------------------------------------------------
+# Equal-variance Gaussian GLS model
+# ------------------------------------------------------------
+qpcr_gls_equal <- nlme::gls(
+  inhibition ~ genotype * stage * target,
+  data = qpcr_target_long,
+  method = "REML",
+  na.action = na.omit,
+  control = nlme::glsControl(opt = "optim")
+)
+
+# ------------------------------------------------------------
+# Target-specific residual variance
+# ------------------------------------------------------------
+qpcr_gls_varident <- tryCatch(
+  nlme::gls(
+    inhibition ~ genotype * stage * target,
+    weights = nlme::varIdent(form = ~ 1 | target),
+    data = qpcr_target_long,
+    method = "REML",
+    na.action = na.omit,
+    control = nlme::glsControl(opt = "optim")
+  ),
+  error = function(e) NULL
+)
+
+qpcr_aic_equal <- AIC(qpcr_gls_equal)
+qpcr_aic_varident <- if (is.null(qpcr_gls_varident)) {
+  NA_real_
+} else {
+  AIC(qpcr_gls_varident)
+}
+
+use_qpcr_varident <- is.finite(qpcr_aic_varident) &&
+  (qpcr_aic_equal - qpcr_aic_varident > 2)
+
+qpcr_target_model <- if (use_qpcr_varident) {
+  qpcr_gls_varident
+} else {
+  qpcr_gls_equal
+}
+
+qpcr_target_model_name <- if (use_qpcr_varident) {
+  "GLS_varIdent_target"
+} else {
+  "GLS_equal_variance"
+}
+
+qpcr_target_model_selection <- tibble(
+  model = c(
+    "GLS_equal_variance",
+    "GLS_varIdent_target"
+  ),
+  REML_AIC = c(
+    qpcr_aic_equal,
+    qpcr_aic_varident
+  ),
+  selected = c(
+    !use_qpcr_varident,
+    use_qpcr_varident
+  )
+)
+
+# ------------------------------------------------------------
+# Overall target tests within genotype × stage
+# ------------------------------------------------------------
+qpcr_target_joint_tests <- emmeans::joint_tests(
+  qpcr_target_model,
+  by = c("genotype", "stage"),
+  mode = "df.error"
+) |>
+  as.data.frame() |>
+  as_tibble() |>
+  filter(`model term` == "target") |>
+  arrange(genotype, stage)
+
+# ------------------------------------------------------------
+# EMMs: compare AOA, Prokaryotes and AOB within genotype × stage
+# ------------------------------------------------------------
+qpcr_target_emmeans <- emmeans::emmeans(
+  qpcr_target_model,
+  ~ target | genotype * stage,
+  mode = "df.error"
+)
+
+qpcr_target_pairwise <- emmeans::contrast(
+  qpcr_target_emmeans,
+  method = "pairwise",
+  adjust = "tukey"
+) |>
+  as.data.frame() |>
+  as_tibble() |>
+  arrange(genotype, stage, contrast)
+
+# ------------------------------------------------------------
+# CLD
+# Use the emmeans/multcomp CLD result directly.
+# No secondary relabelling is applied because relabel_cld_group()
+# was written for genotype comparisons and can drop target rows.
+# sort = TRUE and reversed = TRUE keep the highest EMM in the
+# leading CLD position (a) while preserving all target rows.
+# ------------------------------------------------------------
+qpcr_target_cld <- multcomp::cld(
+  qpcr_target_emmeans,
+  Letters = letters,
+  adjust = "tukey",
+  sort = TRUE,
+  reversed = TRUE
+) |>
+  as.data.frame() |>
+  as_tibble() |>
+  mutate(
+    cld = stringr::str_remove_all(.group, "\\s+"),
+    target = factor(
+      target,
+      levels = qpcr_target_levels
+    )
+  ) |>
+  dplyr::select(
+    genotype,
+    stage,
+    target,
+    emmean,
+    SE,
+    df,
+    lower.CL,
+    upper.CL,
+    cld
+  ) |>
+  arrange(genotype, stage, target)
+
+# ------------------------------------------------------------
+# Checks: negative inhibition values are retained.
+# This table makes any genuinely missing CLD immediately visible.
+# ------------------------------------------------------------
+qpcr_target_expected <- qpcr_target_long |>
+  distinct(genotype, stage, target)
+
+qpcr_target_cld_check <- qpcr_target_expected |>
+  left_join(
+    qpcr_target_cld |>
+      dplyr::select(
+        genotype,
+        stage,
+        target,
+        cld
+      ),
+    by = c("genotype", "stage", "target")
+  ) |>
+  mutate(
+    status = if_else(
+      is.na(cld) | cld == "",
+      "MISSING_CLD",
+      "OK"
+    )
+  ) |>
+  arrange(genotype, stage, target)
+
+if (any(qpcr_target_cld_check$status == "MISSING_CLD")) {
+  warning(
+    "Some genotype × stage × target combinations have no CLD. ",
+    "Check the CLD_check and Pairwise_target sheets."
+  )
+}
+
+# ------------------------------------------------------------
+# Basic residual diagnostics
+# ------------------------------------------------------------
+qpcr_residuals <- residuals(
+  qpcr_target_model,
+  type = "normalized"
+)
+
+qpcr_fitted <- fitted(qpcr_target_model)
+
+qpcr_target_diagnostics <- tibble(
+  selected_model = qpcr_target_model_name,
+  n_observations = nrow(qpcr_target_long),
+  n_negative_inhibition = sum(
+    qpcr_target_long$inhibition < 0,
+    na.rm = TRUE
+  ),
+  residual_mean = mean(qpcr_residuals, na.rm = TRUE),
+  residual_sd = sd(qpcr_residuals, na.rm = TRUE),
+  residual_min = min(qpcr_residuals, na.rm = TRUE),
+  residual_max = max(qpcr_residuals, na.rm = TRUE)
+)
+```
+
+### 3.3 Summary and CLD display positions
+
+Observed mean ± SE is used for the trajectories. CLD letters come from the
+Gaussian-GLS model above. As in the individual indicator panels, letters are
+kept together at the top of each developmental stage instead of being attached
+to individual lines. The three trajectories remain at the exact stage x
+positions.
+
+```{r qpcr-target-summary}
+qpcr_target_summary <- qpcr_target_long |>
+  group_by(
+    genotype,
+    stage,
+    target
+  ) |>
+  summarise(
+    n = sum(!is.na(inhibition)),
+    mean = mean(inhibition, na.rm = TRUE),
+    sd = sd(inhibition, na.rm = TRUE),
+    se = if_else(
+      n > 1,
+      sd / sqrt(n),
+      NA_real_
+    ),
+    .groups = "drop"
+  ) |>
+  left_join(
+    qpcr_target_cld |>
+      dplyr::select(
+        genotype,
+        stage,
+        target,
+        cld
+      ),
+    by = c(
+      "genotype",
+      "stage",
+      "target"
+    )
+  ) |>
+  mutate(
+    genotype = factor(
+      genotype,
+      levels = planted_genotypes
+    ),
+    stage = factor(
+      stage,
+      levels = stage_levels
+    ),
+    target = factor(
+      target,
+      levels = qpcr_target_levels
+    )
+  )
+
+# Common upper space for CLD letters across all panels.
+qpcr_data_upper <- max(
+  qpcr_target_summary$mean +
+    dplyr::coalesce(qpcr_target_summary$se, 0),
+  na.rm = TRUE
+)
+
+qpcr_data_lower <- min(
+  qpcr_target_summary$mean -
+    dplyr::coalesce(qpcr_target_summary$se, 0),
+  na.rm = TRUE
+)
+
+qpcr_data_range <- qpcr_data_upper - qpcr_data_lower
+if (!is.finite(qpcr_data_range) || qpcr_data_range <= 0) {
+  qpcr_data_range <- 100
+}
+
+# Leave enough space above the data for three vertically stacked CLD letters.
+qpcr_plot_upper <- max(
+  105,
+  qpcr_data_upper + 0.26 * qpcr_data_range
+)
+
+qpcr_cld_y <- qpcr_plot_upper - 0.05 * qpcr_data_range
+cld_spacing <- 0.07 * qpcr_data_range
+
+# Within each genotype × stage, place the CLD letter for the target with
+# the highest observed mean at the top and the lowest mean at the bottom.
+# Target colour is retained, but vertical order is determined by the data.
+qpcr_target_plot_data <- qpcr_target_summary |>
+  group_by(genotype, stage) |>
+  arrange(desc(mean), target, .by_group = TRUE) |>
+  mutate(
+    cld_order = row_number(),
+    y_cld = qpcr_cld_y -
+      (cld_order - 1) * cld_spacing
+  ) |>
+  ungroup()
+```
+
+### 3.4 Plot
+
+The line, error-bar, point, axis, `ggh4x` and theme settings follow the same
+visual style as the existing individual qPCR indicator panels. Only the target
+colour mapping differs. The AOA, Prokaryotes and AOB lines are not horizontally
+dodged. CLD letters are vertically stacked at the same x position above each stage, ordered from highest to lowest observed mean, and coloured by target.
+
+```{r qpcr-target-plot, fig.width=8, fig.height=4.5}
+fig_qpcr_target_inhibition <- ggplot(
+  qpcr_target_plot_data,
+  aes(
+    x = stage,
+    y = mean,
+    colour = target,
+    group = target
+  )
+) +
+  geom_line(
+    linewidth = 0.2,
+    na.rm = TRUE
+  ) +
+  geom_errorbar(
+    aes(
+      ymin = mean - se,
+      ymax = mean + se
+    ),
+    width = 0.12,
+    linewidth = 0.2,
+    na.rm = TRUE
+  ) +
+  geom_point(
+    size = 0.7,
+    na.rm = TRUE
+  ) +
+  geom_text(
+    aes(
+      y = y_cld,
+      label = cld,
+      colour = target
+    ),
+    size = 2,
+    vjust = 0,
+    show.legend = FALSE,
+    na.rm = TRUE
+  ) +
+  ggh4x::facet_grid2(
+    . ~ genotype,
+    scales = "fixed",
+    axes = "all",
+    remove_labels = "y",
+    labeller = ggplot2::labeller(
+      genotype = ggplot2::as_labeller(
+        genotype_plot_labels
+      )
+    )
+  ) +
+  ggh4x::force_panelsizes(
+    rows = grid::unit(3.5, "cm"),
+    cols = grid::unit(3.5, "cm")
+  ) +
+  scale_colour_manual(
+    values = qpcr_target_cols,
+    limits = qpcr_target_levels,
+    breaks = qpcr_target_levels,
+    name = NULL,
+    drop = FALSE
+  ) +
+  scale_x_discrete(
+    drop = FALSE
+  ) +
+  scale_y_continuous(
+    limits = c(NA, qpcr_plot_upper),
+    expand = expansion(
+      mult = c(0.05, 0.01)
+    )
+  ) +
+  labs(
+    x = NULL,
+    y = "Inhibition (%)"
+  ) +
+  theme_bni(
+    base_size = 7,
+    x_angle = 25,
+    legend_pos = "bottom"
+  ) +
+  theme(
+    strip.background = element_blank(),
+    strip.text = element_text(size = 7),
+    legend.text = element_text(size = 5.5),
+    legend.title = element_text(size = 6.5),
+    legend.key.size = unit(0.3, "cm")
+  )
+
+fig_qpcr_target_inhibition
+
+save_figure(
+  fig_qpcr_target_inhibition,
+  figure_dir,
+  "Fig_AOA_Prokaryotes_AOB_rhizosphere_inhibition",
+  width = 8,
+  height = 4.5
+)
+```
+
+### 3.5 Export statistics and source data
+
+```{r qpcr-target-export}
+qpcr_target_readme <- tibble(
+  item = c(
+    "Response",
+    "Model",
+    "Variance selection",
+    "Comparison",
+    "Multiple comparisons",
+    "CLD",
+    "Negative values",
+    "Plot colours"
+  ),
+  description = c(
+    "Rhizosphere inhibition (%) for AOA, Prokaryotes (16S rRNA gene) and AOB.",
+    "Gaussian GLS with genotype × stage × target fixed effects; no repeated-measures/random-effect structure is included for this auxiliary figure.",
+    "Equal residual variance is compared with target-specific residual variance (varIdent) using REML AIC; varIdent is retained only when AIC improves by >2.",
+    "AOA, Prokaryotes and AOB are compared separately within each genotype × developmental-stage combination.",
+    "Estimated marginal means followed by Tukey-adjusted pairwise comparisons.",
+    "CLDs are taken directly from multcomp::cld() applied to the target EMMs; no secondary relabelling is applied.",
+    "Negative inhibition values are retained in both modelling and plotting; only missing values are excluded.",
+    "AOA #e9a3c9; Prokaryotes #999999; AOB #a1d76a."
+  )
+)
+
+write_workbook(
+  list(
+    README = qpcr_target_readme,
+    Source_data = qpcr_target_long,
+    Cell_counts = qpcr_target_counts,
+    Descriptive = qpcr_target_summary,
+    Model_selection = qpcr_target_model_selection,
+    Target_tests = qpcr_target_joint_tests,
+    EMMs = as.data.frame(qpcr_target_emmeans) |>
+      as_tibble(),
+    Pairwise_target = qpcr_target_pairwise,
+    CLD = qpcr_target_cld,
+    CLD_check = qpcr_target_cld_check,
+    Diagnostics = qpcr_target_diagnostics
+  ),
+  file.path(
+    table_dir,
+    "Rhizosphere_AOA_Prokaryotes_AOB_statistics.xlsx"
+  )
+)
+```
+
+## 4. Session information
+
+```{r session-info}
+sessionInfo()
+```

@@ -1,0 +1,339 @@
+---
+title: "02 — Inhibition Standardisation"
+subtitle: "BNI Indicator Analysis · NA handling and [0,1] / [-1,1] normalisation of inhibition traits"
+author: "Xiaoping Fan"
+date: "`r Sys.Date()`"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    toc_depth: 3
+    code_folding: hide
+    theme: flatly
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo    = TRUE,
+  warning = FALSE,
+  message = FALSE
+)
+
+library(here)
+source(here("R", "config.R"))
+source(here("R", "utils.R"))
+
+library(dplyr)
+library(tidyr)
+library(tibble)
+library(readr)
+library(writexl)
+library(knitr)
+library(kableExtra)
+
+paths         <- get_paths("02_standardisation")
+processed_dir <- file.path(BASE_DIR, "00_input", "02_processed")
+```
+
+---
+
+## Purpose
+
+This document standardises the BNI inhibition traits for the radar chart path
+(`06_radar_chart.Rmd`, `07_radar_stats.Rmd`).
+
+**Scope:** only the 11 inhibition trait columns (`inhibition_traits`). All other
+traits (biomass, C/N, soil, microbial abundance) remain on the raw scale and
+are handled directly in downstream Rmd files.
+
+**Pipeline:**
+
+1. Load `data_raw.rds` and subset to inhibition traits + metadata.
+2. Remove rows where **all** inhibition traits are `NA` (type-1 NA: sample had
+   no inhibition assay data at all).
+3. Fill remaining individual `NA` values with the **median** of the same
+   `condition x genotype x stage` group (type-2 NA: isolated missing
+   replicates within an otherwise measured sample).
+4. Normalise each trait independently:
+   - `[0, 1]` min-max (`_scaled_01`) — **adopted for downstream analysis**
+   - `[-1, 1]` symmetric rescaling (`_scaled_neg1_1`) — retained for reference
+5. Export results.
+
+---
+
+## 1  Load data and trait definitions
+
+```{r load-data}
+data <- readRDS(INPUT$raw) |> set_factor_levels()
+
+# Trait group vectors saved by 01_data_cleaning.Rmd
+tg <- readRDS(file.path(processed_dir, "trait_groups.rds"))
+
+traits_inhibition_ext   <- tg$traits_inhibition_ext
+traits_inhibition_rhizo <- tg$traits_inhibition_rhizo
+traits_culture          <- tg$traits_culture
+inhibition_traits       <- tg$inhibition_traits   # all 11 combined
+
+cat("Full dataset loaded:", nrow(data), "rows x", ncol(data), "columns\n")
+cat("Inhibition traits:", length(inhibition_traits), "\n")
+cat(paste(" ", inhibition_traits, collapse = "\n"), "\n")
+```
+
+---
+
+## 2  Subset to inhibition traits + metadata
+
+```{r subset}
+meta_cols <- c("condition", "genotype", "stage", "replicate",
+               "sampling_date", "xiaoping_pot_id", "pot_id")
+
+inhibition_data <- data |>
+  dplyr::select(all_of(c(meta_cols, inhibition_traits)))
+
+cat("Inhibition subset:", nrow(inhibition_data), "rows x",
+    ncol(inhibition_data), "columns\n")
+```
+
+---
+
+## 3  Remove type-1 NA rows
+
+Rows where **every** inhibition trait is `NA` indicate samples with no
+inhibition assay data (e.g. unplanted controls, missing timepoints).
+These rows are dropped before any further processing.
+
+```{r remove-type1-na}
+n_before <- nrow(inhibition_data)
+
+inhibition_data <- inhibition_data |>
+  filter(!if_all(all_of(inhibition_traits), is.na))
+
+n_removed <- n_before - nrow(inhibition_data)
+cat("Rows removed (all inhibition traits NA):", n_removed, "\n")
+cat("Rows remaining:", nrow(inhibition_data), "\n")
+```
+
+---
+
+## 4  Fill type-2 NA with group median
+
+Individual `NA` values within otherwise measured rows are filled with the
+**median** of the same `condition x genotype x stage` group.
+
+With only 3-4 biological replicates per group, median is preferred over mean:
+it is robust to isolated outliers and better represents the typical value when
+one replicate is missing.
+
+```{r fill-type2-na}
+# Count NAs per trait before filling
+na_before <- inhibition_data |>
+  summarise(across(all_of(inhibition_traits), ~ sum(is.na(.)))) |>
+  pivot_longer(everything(),
+               names_to  = "trait",
+               values_to = "n_na_before") |>
+  filter(n_na_before > 0)
+
+# Fill with group median (condition x genotype x stage)
+inhibition_data <- inhibition_data |>
+  group_by(condition, genotype, stage) |>
+  mutate(across(
+    all_of(inhibition_traits),
+    ~ if_else(is.na(.x), median(.x, na.rm = TRUE), .x)
+  )) |>
+  ungroup()
+
+# Count NAs after filling
+na_after <- inhibition_data |>
+  summarise(across(all_of(inhibition_traits), ~ sum(is.na(.)))) |>
+  pivot_longer(everything(),
+               names_to  = "trait",
+               values_to = "n_na_after")
+
+# Report filling results
+if (nrow(na_before) == 0) {
+  cat("No type-2 NAs found — no filling required.\n")
+} else {
+  na_report <- na_before |>
+    left_join(na_after, by = "trait") |>
+    mutate(n_filled = n_na_before - n_na_after)
+
+  na_report |>
+    kable(caption = "Type-2 NA filling summary (condition x genotype x stage median)") |>
+    kable_styling(bootstrap_options = c("striped", "condensed"),
+                  full_width = FALSE, font_size = 12)
+}
+
+# Flag any traits where NAs remain after filling
+# (happens only if the entire condition x genotype x stage group was NA)
+remaining_na <- inhibition_data |>
+  summarise(across(all_of(inhibition_traits), ~ sum(is.na(.)))) |>
+  pivot_longer(everything(),
+               names_to  = "trait",
+               values_to = "n_remaining") |>
+  filter(n_remaining > 0)
+
+if (nrow(remaining_na) == 0) {
+  cat("Filling complete: no remaining NAs in inhibition traits.\n")
+} else {
+  cat("Remaining NAs (entire group was NA for this trait — cannot fill):\n")
+  print(remaining_na)
+}
+```
+
+---
+
+## 5  Normalise inhibition traits
+
+Each trait is normalised **independently** (column-wise). Two scaled versions
+are added per trait using the suffix `_scaled_01` and `_scaled_neg1_1`.
+
+```{r normalise-functions}
+# [0, 1] min-max normalisation
+# Adopted for downstream radar chart analyses.
+normalise_01 <- function(x) {
+  rng <- range(x, na.rm = TRUE)
+  (x - rng[1]) / diff(rng)
+}
+
+# [-1, 1] symmetric rescaling
+# Retained for reference; not used in final analyses.
+normalise_neg1_1 <- function(x) {
+  rng <- range(x, na.rm = TRUE)
+  2 * (x - rng[1]) / diff(rng) - 1
+}
+```
+
+```{r normalise}
+norm_wide <- inhibition_data |>
+  mutate(across(
+    .cols  = all_of(inhibition_traits),
+    .fns   = list(
+      scaled_01     = ~ normalise_01(.x),
+      scaled_neg1_1 = ~ normalise_neg1_1(.x)
+    ),
+    .names = "{.col}_{.fn}"
+  ))
+
+cat("norm_wide:", nrow(norm_wide), "rows x", ncol(norm_wide), "columns\n")
+cat("Columns added per trait: _scaled_01 and _scaled_neg1_1\n")
+```
+
+---
+
+## 6  Validation
+
+```{r validation-range}
+# All _scaled_01 columns must be within [0, 1]
+scaled_01_cols <- paste0(inhibition_traits, "_scaled_01")
+
+range_check <- norm_wide |>
+  summarise(across(all_of(scaled_01_cols),
+                   list(min = ~ min(.x, na.rm = TRUE),
+                        max = ~ max(.x, na.rm = TRUE)))) |>
+  pivot_longer(everything(),
+               names_to  = c("trait", ".value"),
+               names_sep = "_(?=[^_]+$)") |>
+  filter(min < -0.001 | max > 1.001)
+
+if (nrow(range_check) == 0) {
+  cat("Range check passed: all _scaled_01 values are within [0, 1].\n")
+} else {
+  warning("Values outside [0, 1] detected:")
+  print(range_check)
+}
+```
+
+```{r validation-summary}
+# Descriptive statistics for _scaled_01 traits
+norm_wide |>
+  summarise(across(
+    all_of(scaled_01_cols),
+    list(
+      mean = ~ round(mean(.x, na.rm = TRUE), 3),
+      sd   = ~ round(sd(.x,   na.rm = TRUE), 3),
+      min  = ~ round(min(.x,  na.rm = TRUE), 3),
+      max  = ~ round(max(.x,  na.rm = TRUE), 3)
+    )
+  )) |>
+  pivot_longer(everything(),
+               names_to  = c("trait", ".value"),
+               names_sep = "_(?=[^_]+$)") |>
+  kable(caption = "Descriptive statistics: [0,1] scaled inhibition traits") |>
+  kable_styling(bootstrap_options = c("striped", "condensed"),
+                full_width = FALSE, font_size = 12)
+```
+
+---
+
+## 7  Export outputs
+
+```{r export}
+# ── 1. norm_wide.rds → 00_input/02_processed/ ────────────────
+# Primary input for 06_radar_chart.Rmd and 07_radar_stats.Rmd.
+# Contains metadata + raw inhibition values + both scaled variants.
+
+saveRDS(norm_wide,
+        file.path(processed_dir, "norm_wide.rds"))
+cat("Saved: norm_wide.rds ->", processed_dir, "\n")
+
+# ── 2. inhibition_data_filled.rds → 00_input/02_processed/ ───
+# NA-filled raw inhibition values before scaling.
+# Useful for any analysis requiring clean raw inhibition data.
+
+saveRDS(inhibition_data,
+        file.path(processed_dir, "inhibition_data_filled.rds"))
+cat("Saved: inhibition_data_filled.rds ->", processed_dir, "\n")
+
+# ── 3. CSV snapshots → 03_analysis/02_standardisation/tables/ ─
+
+save_table(inhibition_data, paths$tables, "inhibition_data_filled")
+save_table(norm_wide,       paths$tables, "norm_wide")
+cat("CSV snapshots saved to:", paths$tables, "\n")
+
+# ── 4. Excel workbook → 03_analysis/02_standardisation/tables/ ─
+# Four sheets for easy inspection and sharing.
+
+scaled_01_cols <- paste0(inhibition_traits, "_scaled_01")
+scaled_11_cols <- paste0(inhibition_traits, "_scaled_neg1_1")
+
+writexl::write_xlsx(
+  list(
+    # Sheet 1: NA-filled raw inhibition values
+    "inhibition_raw_filled" = inhibition_data,
+
+    # Sheet 2: [0,1] scaled columns + metadata
+    "scaled_01" = norm_wide |>
+      dplyr::select(all_of(meta_cols), all_of(scaled_01_cols)),
+
+    # Sheet 3: [-1,1] scaled columns + metadata (reference only)
+    "scaled_neg1_1" = norm_wide |>
+      dplyr::select(all_of(meta_cols), all_of(scaled_11_cols)),
+
+    # Sheet 4: full norm_wide (all columns combined)
+    "norm_wide_full" = norm_wide
+  ),
+  path = file.path(paths$tables, "inhibition_standardisation.xlsx")
+)
+cat("Excel workbook saved to:",
+    file.path(paths$tables, "inhibition_standardisation.xlsx"), "\n")
+```
+
+---
+
+## 8  Session info
+
+```{r session-info}
+sessionInfo()
+```
+
+---
+
+*Output files produced by this Rmd:*
+
+| File | Location | Used by |
+|------|----------|---------|
+| `norm_wide.rds` | `00_input/02_processed/` | `06_radar_chart.Rmd`, `07_radar_stats.Rmd` |
+| `inhibition_data_filled.rds` | `00_input/02_processed/` | audit / reference |
+| `inhibition_data_filled.csv` | `03_analysis/02_standardisation/tables/` | inspection |
+| `norm_wide.csv` | `03_analysis/02_standardisation/tables/` | inspection |
+| `inhibition_standardisation.xlsx` | `03_analysis/02_standardisation/tables/` | sharing / audit |

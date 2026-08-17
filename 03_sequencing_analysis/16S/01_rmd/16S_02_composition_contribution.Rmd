@@ -1,0 +1,632 @@
+---
+title: "16S -- Phylum Contributions to Inhibition Efficiency"
+author: "Xiaoping Fan"
+date: "`r Sys.Date()`"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    toc_depth: 3
+    number_sections: true
+    theme: flatly
+    code_folding: hide
+    highlight: tango
+    df_print: paged
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = TRUE,
+  message = TRUE,
+  warning = FALSE,
+  out.width = "100%"
+)
+
+library(here)
+source(here::here("R", "config.R"))
+source(here::here("R", "utils.R"))
+
+paths <- get_paths("16S", "02_contribution")
+input_dir <- here::here("16S", "00_input")
+qc_tables <- here::here("16S", "03_analysis", "01_QC", "tables")
+
+dir.create(paths$figures, recursive = TRUE, showWarnings = FALSE)
+dir.create(paths$tables, recursive = TRUE, showWarnings = FALSE)
+```
+
+# Overview
+
+This workflow calculates Phylum-level contributions to the shift in total
+bacterial 16S abundance. Only `Rhizosphere` and `Unplanted` samples are used.
+Rows labelled as `Rhizosphere-Extended`, when present, are removed before
+rarefaction.
+
+The original fixed Phylum colour scheme is exported here and reused in the
+ASV-level differential analysis so that each Phylum has the same colour in
+both workflows.
+
+# Libraries, parameters, and helpers
+
+```{r libraries-parameters-helpers}
+suppressPackageStartupMessages({
+  library(tidyverse)
+  library(vegan)
+  library(writexl)
+  library(janitor)
+  library(ggh4x)
+})
+
+STAGE_PLANTED <- c(
+  "Tillering", "Stem elongation", "Booting", "Flowering"
+)
+STAGE_UNPLANTED <- paste0("T", 1:6)
+STAGE_ALL <- c(STAGE_PLANTED, STAGE_UNPLANTED)
+
+GENO_PLANTED <- c("Roelfs_parent", "Roelfs_BNI", "Persia_44")
+GENO_ALL <- c(GENO_PLANTED, "Unplanted")
+COMP_LEVELS <- c("Rhizosphere", "Unplanted")
+
+CONTROL_GENOTYPE <- "Unplanted"
+CONTRIBUTION_LEVEL <- "Phylum"
+TOP_N_TAXA <- 12
+RAREFACTION_SEED <- 42
+
+TAX_COLS <- c(
+  "Kingdom", "Phylum", "Class", "Order",
+  "Family", "Genus", "Species"
+)
+
+PHYLUM_COLOURS <- c(
+  "Actinomycetota" = "#66C2A5",
+  "Chloroflexota" = "#fb9a99",
+  "Thermoproteota" = "#8DA0CB",
+  "Acidobacteriota" = "#FCCDE5",
+  "Planctomycetota" = "#A6D854",
+  "Verrucomicrobiota" = "#FFD92F",
+  "Pseudomonadota" = "#B3B3B3",
+  "Unassigned" = "#E5C494",
+  "Patescibacteria" = "#BC80BD",
+  "Methylomirabilota" = "#e7298a",
+  "Eisenbacteria" = "#6a3d9a",
+  "Gemmatimonadota" = "#1f78b4",
+  "Other" = "grey85"
+)
+
+normalize_taxon <- function(x) {
+  x <- trimws(as.character(x))
+  x[is.na(x) | x == "" | tolower(x) %in% c("na", "nan", "null")] <-
+    "Unassigned"
+  x
+}
+
+safe_se <- function(x) {
+  x <- x[!is.na(x)]
+  if (length(x) <= 1) return(0)
+  sd(x) / sqrt(length(x))
+}
+
+standardize_metadata <- function(df) {
+  janitor::clean_names(df) |>
+    rename(sampleID = sample_id) |>
+    mutate(
+      soil_compartment = case_when(
+        str_detect(tolower(soil_compartment), "extend") ~ NA_character_,
+        str_detect(tolower(soil_compartment), "rhizo") ~ "Rhizosphere",
+        TRUE ~ "Unplanted"
+      )
+    ) |>
+    filter(!is.na(soil_compartment)) |>
+    mutate(
+      sampleID = as.character(sampleID),
+      sampling_date = as.character(sampling_date),
+      genotype = if_else(
+        soil_compartment == "Unplanted",
+        "Unplanted",
+        as.character(genotype)
+      ),
+      stage = factor(as.character(stage), levels = STAGE_ALL),
+      genotype = factor(genotype, levels = GENO_ALL),
+      soil_compartment = factor(
+        soil_compartment,
+        levels = COMP_LEVELS
+      ),
+      replicate = as.character(replicate),
+      pot_id = as.character(pot_id)
+    )
+}
+```
+
+# Load, align, and rarefy sequencing data
+
+```{r sequencing-data}
+asv_mat <- read.csv(
+  file.path(qc_tables, "asv_clean_final.csv"),
+  check.names = FALSE
+) |>
+  column_to_rownames("ASV_ID") |>
+  as.matrix()
+
+mode(asv_mat) <- "integer"
+
+tax_df <- read.csv(
+  file.path(qc_tables, "tax_clean_final.csv"),
+  check.names = FALSE,
+  na.strings = c("", "NA", "NaN")
+) |>
+  column_to_rownames("ASV_ID") |>
+  as.data.frame(stringsAsFactors = FALSE)
+
+tax_df[, TAX_COLS] <- lapply(
+  tax_df[, TAX_COLS, drop = FALSE],
+  normalize_taxon
+)
+
+meta_seq <- read.csv(
+  file.path(input_dir, "metadata2.csv"),
+  check.names = FALSE
+) |>
+  standardize_metadata()
+
+shared_samples <- intersect(colnames(asv_mat), meta_seq$sampleID)
+shared_asvs <- intersect(rownames(asv_mat), rownames(tax_df))
+
+stopifnot(length(shared_samples) > 0, length(shared_asvs) > 0)
+
+asv_mat <- asv_mat[shared_asvs, shared_samples, drop = FALSE]
+tax_df <- tax_df[shared_asvs, , drop = FALSE]
+
+meta_seq <- meta_seq |>
+  filter(sampleID %in% shared_samples) |>
+  distinct(sampleID, .keep_all = TRUE) |>
+  arrange(match(sampleID, shared_samples))
+
+library_sizes <- colSums(asv_mat)
+rare_depth <- min(library_sizes)
+
+library_summary <- tibble(
+  sampleID = names(library_sizes),
+  library_size = as.integer(library_sizes)
+) |>
+  arrange(library_size)
+
+set.seed(RAREFACTION_SEED)
+asv_rare <- t(vegan::rrarefy(t(asv_mat), sample = rare_depth))
+mode(asv_rare) <- "integer"
+
+write.csv(
+  library_summary,
+  file.path(paths$tables, "16S_library_sizes_and_rarefaction_depth.csv"),
+  row.names = FALSE
+)
+```
+
+# Phylum relative abundance
+
+```{r phylum-relative-abundance}
+phylum_map <- tibble(
+  ASV_ID = rownames(tax_df),
+  Phylum = normalize_taxon(tax_df$Phylum)
+)
+
+phylum_counts <- as.data.frame(asv_rare) |>
+  rownames_to_column("ASV_ID") |>
+  pivot_longer(-ASV_ID, names_to = "sampleID", values_to = "count") |>
+  inner_join(phylum_map, by = "ASV_ID") |>
+  group_by(sampleID, Phylum) |>
+  summarise(count = sum(count), .groups = "drop")
+
+sample_phylum <- expand_grid(
+  sampleID = meta_seq$sampleID,
+  Phylum = sort(unique(phylum_map$Phylum))
+) |>
+  left_join(phylum_counts, by = c("sampleID", "Phylum")) |>
+  mutate(count = replace_na(count, 0L)) |>
+  left_join(meta_seq, by = "sampleID") |>
+  group_by(sampleID) |>
+  mutate(
+    sample_total = sum(count),
+    relative_abundance = count / sample_total
+  ) |>
+  ungroup()
+
+relative_abundance_summary <- sample_phylum |>
+  group_by(soil_compartment, stage, genotype, Phylum) |>
+  summarise(
+    n_rep = n_distinct(sampleID),
+    mean_relative_abundance = mean(relative_abundance, na.rm = TRUE),
+    sd_relative_abundance = sd(relative_abundance, na.rm = TRUE),
+    se_relative_abundance = safe_se(relative_abundance),
+    mean_relative_abundance_percent =
+      mean_relative_abundance * 100,
+    se_relative_abundance_percent =
+      se_relative_abundance * 100,
+    .groups = "drop"
+  )
+```
+
+# qPCR matching and absolute abundance
+
+```{r qpcr-absolute-abundance}
+qpcr_clean <- read.csv(
+  file.path(input_dir, "data_raw_cleaned.csv"),
+  check.names = FALSE
+) |>
+  janitor::clean_names() |>
+  transmute(
+    pot_id = as.character(pot_id),
+    bac16s_copies_g = as.numeric(bac16s_rhizo),
+    inhibition_pct = as.numeric(inhib_16s_rhizo)
+  ) |>
+  distinct(pot_id, .keep_all = TRUE)
+
+meta_bridge <- meta_seq |>
+  select(
+    sampleID, pot_id, sampling_date, genotype,
+    soil_compartment, stage, replicate
+  ) |>
+  left_join(qpcr_clean, by = "pot_id")
+
+absolute_abundance <- sample_phylum |>
+  select(
+    sampleID, Phylum, count,
+    sample_total, relative_abundance
+  ) |>
+  left_join(meta_bridge, by = "sampleID") |>
+  mutate(
+    absolute_copies =
+      relative_abundance * bac16s_copies_g
+  )
+```
+
+# Phylum contributions to inhibition efficiency
+
+```{r contribution-analysis}
+control_phylum <- absolute_abundance |>
+  filter(genotype == CONTROL_GENOTYPE, !is.na(sampling_date)) |>
+  group_by(sampling_date, Phylum) |>
+  summarise(
+    control_mean_absolute = mean(absolute_copies, na.rm = TRUE),
+    control_n = n_distinct(sampleID),
+    .groups = "drop"
+  )
+
+control_total <- absolute_abundance |>
+  filter(
+    genotype == CONTROL_GENOTYPE,
+    !is.na(sampling_date),
+    !is.na(bac16s_copies_g)
+  ) |>
+  distinct(sampleID, sampling_date, bac16s_copies_g) |>
+  group_by(sampling_date) |>
+  summarise(
+    control_mean_total = mean(bac16s_copies_g, na.rm = TRUE),
+    control_n_total = n_distinct(sampleID),
+    .groups = "drop"
+  )
+
+contribution_sample <- absolute_abundance |>
+  filter(
+    genotype %in% GENO_PLANTED,
+    soil_compartment == "Rhizosphere",
+    !is.na(sampling_date),
+    !is.na(bac16s_copies_g)
+  ) |>
+  left_join(
+    control_phylum,
+    by = c("sampling_date", "Phylum")
+  ) |>
+  left_join(control_total, by = "sampling_date") |>
+  filter(
+    !is.na(control_mean_absolute),
+    !is.na(control_mean_total)
+  ) |>
+  mutate(
+    delta_absolute =
+      control_mean_absolute - absolute_copies,
+    contribution_percent =
+      delta_absolute / control_mean_total * 100,
+    expected_inhibition_percent =
+      (control_mean_total - bac16s_copies_g) /
+      control_mean_total * 100
+  )
+
+contribution_sample_qc <- contribution_sample |>
+  group_by(
+    sampleID, pot_id, sampling_date, soil_compartment,
+    stage, genotype, replicate
+  ) |>
+  summarise(
+    control_mean_total = first(control_mean_total),
+    bac16s_copies_g = first(bac16s_copies_g),
+    observed_inhibition_percent = first(inhibition_pct),
+    expected_inhibition_percent =
+      first(expected_inhibition_percent),
+    summed_contribution_percent =
+      sum(contribution_percent, na.rm = TRUE),
+    .groups = "drop"
+  ) |>
+  mutate(
+    contribution_minus_expected =
+      summed_contribution_percent -
+      expected_inhibition_percent,
+    contribution_minus_observed =
+      summed_contribution_percent -
+      observed_inhibition_percent
+  )
+
+contribution_summary <- contribution_sample |>
+  group_by(soil_compartment, stage, genotype, Phylum) |>
+  summarise(
+    n_rep = n_distinct(sampleID),
+    mean_contribution_percent =
+      mean(contribution_percent, na.rm = TRUE),
+    sd_contribution_percent =
+      sd(contribution_percent, na.rm = TRUE),
+    se_contribution_percent =
+      safe_se(contribution_percent),
+    mean_delta_absolute =
+      mean(delta_absolute, na.rm = TRUE),
+    mean_sample_absolute =
+      mean(absolute_copies, na.rm = TRUE),
+    mean_control_absolute =
+      mean(control_mean_absolute, na.rm = TRUE),
+    .groups = "drop"
+  ) |>
+  mutate(
+    direction = case_when(
+      mean_contribution_percent > 0 ~ "Suppressed",
+      mean_contribution_percent < 0 ~ "Enhanced",
+      TRUE ~ "Neutral"
+    )
+  ) |>
+  arrange(stage, genotype, desc(mean_contribution_percent))
+
+contribution_total_summary <- contribution_sample_qc |>
+  group_by(soil_compartment, stage, genotype) |>
+  summarise(
+    n_rep = n_distinct(sampleID),
+    mean_expected_inhibition_percent =
+      mean(expected_inhibition_percent, na.rm = TRUE),
+    mean_observed_inhibition_percent =
+      mean(observed_inhibition_percent, na.rm = TRUE),
+    mean_summed_contribution_percent =
+      mean(summed_contribution_percent, na.rm = TRUE),
+    se_summed_contribution_percent =
+      safe_se(summed_contribution_percent),
+    mean_contribution_minus_expected =
+      mean(contribution_minus_expected, na.rm = TRUE),
+    mean_contribution_minus_observed =
+      mean(contribution_minus_observed, na.rm = TRUE),
+    .groups = "drop"
+  )
+```
+
+# Phylum contribution plot
+
+```{r phylum-contribution-plot, fig.width=16, fig.height=10}
+phylum_colours <- PHYLUM_COLOURS
+phylum_levels <- names(phylum_colours)
+displayed_phyla <- setdiff(phylum_levels, "Other")
+
+phylum_colour_key <- tibble(
+  Phylum = names(phylum_colours),
+  colour = unname(phylum_colours)
+)
+
+write.csv(
+  phylum_colour_key,
+  file.path(paths$tables, "16S_Phylum_colour_key.csv"),
+  row.names = FALSE
+)
+
+stacked_contributions <- contribution_summary |>
+  filter(
+    !is.na(Phylum),
+    !is.na(stage),
+    !is.na(genotype),
+    is.finite(mean_contribution_percent),
+    mean_contribution_percent != 0
+  ) |>
+  mutate(
+    Phylum_plot = if_else(
+      Phylum %in% displayed_phyla,
+      Phylum,
+      "Other"
+    )
+  ) |>
+  group_by(
+    soil_compartment, stage, genotype, Phylum_plot
+  ) |>
+  summarise(
+    mean_contribution_percent =
+      sum(mean_contribution_percent),
+    .groups = "drop"
+  ) |>
+  mutate(
+    stage = factor(stage, levels = STAGE_PLANTED),
+    genotype = factor(genotype, levels = GENO_PLANTED),
+    soil_compartment = factor(
+      soil_compartment,
+      levels = "Rhizosphere"
+    ),
+    Phylum_plot = factor(
+      Phylum_plot,
+      levels = phylum_levels
+    )
+  )
+
+observed_inhibition <- contribution_total_summary |>
+  filter(
+    soil_compartment == "Rhizosphere",
+    !is.na(mean_observed_inhibition_percent),
+    is.finite(mean_observed_inhibition_percent)
+  ) |>
+  mutate(
+    stage = factor(stage, levels = STAGE_PLANTED),
+    genotype = factor(genotype, levels = GENO_PLANTED),
+    soil_compartment = factor(
+      soil_compartment,
+      levels = "Rhizosphere"
+    )
+  )
+
+phylum_contribution_plot <- ggplot(
+  stacked_contributions,
+  aes(
+    stage,
+    mean_contribution_percent,
+    fill = Phylum_plot
+  )
+) +
+  geom_hline(
+    yintercept = 0,
+    linetype = "dashed",
+    colour = "grey50",
+    linewidth = 0.25
+  ) +
+  geom_col(
+    width = 0.6,
+    colour = "white",
+    linewidth = 0.15
+  ) +
+  geom_line(
+    data = observed_inhibition,
+    aes(
+      stage,
+      mean_observed_inhibition_percent,
+      group = 1
+    ),
+    inherit.aes = FALSE,
+    colour = "grey15",
+    linewidth = 0.25
+  ) +
+  geom_point(
+    data = observed_inhibition,
+    aes(
+      stage,
+      mean_observed_inhibition_percent
+    ),
+    inherit.aes = FALSE,
+    shape = 21,
+    fill = "white",
+    colour = "black",
+    size = 1.7,
+    stroke = 0.25
+  ) +
+  ggh4x::facet_grid2(
+    soil_compartment ~ genotype,
+    drop = FALSE,
+    axes = "all",
+    remove_labels = "y"
+  ) +
+  ggh4x::force_panelsizes(
+    rows = grid::unit(3.5, "cm"),
+    cols = grid::unit(3.5, "cm")
+  ) +
+  scale_fill_manual(
+    values = phylum_colours,
+    breaks = phylum_levels,
+    drop = FALSE,
+    name = "Phylum"
+  ) +
+  scale_x_discrete(drop = FALSE) +
+  scale_y_continuous(
+    labels = function(x) paste0(round(x, 1)),
+    expand = expansion(mult = c(0.05, 0.08))
+  ) +
+  labs(
+    title = "Stacked Phylum contributions",
+    subtitle = paste0(
+      "Positive = inhibition; Negative = promotion | ",
+      "\u25cb observed | vs Unplanted"
+    ),
+    x = NULL,
+    y = "Inhibition efficiency (%)"
+  ) +
+  theme_microbiome(x_angle = 25) +
+  theme(legend.position = "right")
+
+print(phylum_contribution_plot)
+
+save_figure(
+  phylum_contribution_plot,
+  paths$figures,
+  "16S_Phylum_contributions_to_inhibition",
+  width = 16,
+  height = 10
+)
+```
+
+# Export tables
+
+```{r export-tables}
+write.csv(
+  contribution_summary |>
+    mutate(across(where(is.factor), as.character)),
+  file.path(
+    paths$tables,
+    "16S_Phylum_contributions_to_inhibition.csv"
+  ),
+  row.names = FALSE
+)
+
+write.csv(
+  relative_abundance_summary |>
+    filter(
+      soil_compartment %in%
+        c("Rhizosphere", "Unplanted")
+    ) |>
+    mutate(across(where(is.factor), as.character)),
+  file.path(
+    paths$tables,
+    "16S_Phylum_relative_abundance.csv"
+  ),
+  row.names = FALSE
+)
+
+write.csv(
+  stacked_contributions,
+  file.path(
+    paths$tables,
+    "16S_Phylum_stacked_contributions.csv"
+  ),
+  row.names = FALSE
+)
+
+write.csv(
+  observed_inhibition,
+  file.path(
+    paths$tables,
+    "16S_observed_inhibition_for_contribution_plot.csv"
+  ),
+  row.names = FALSE
+)
+
+write.csv(
+  contribution_total_summary,
+  file.path(
+    paths$tables,
+    "16S_observed_expected_inhibition_check.csv"
+  ),
+  row.names = FALSE
+)
+
+writexl::write_xlsx(
+  list(
+    "Phylum contributions" =
+      contribution_summary,
+    "Phylum relative abundance" =
+      relative_abundance_summary
+  ),
+  file.path(
+    paths$tables,
+    "16S_Phylum_contribution_and_relative_abundance.xlsx"
+  )
+)
+```
+
+# Session information
+
+```{r session-information}
+sessionInfo()
+```

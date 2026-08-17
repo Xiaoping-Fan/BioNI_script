@@ -1,0 +1,266 @@
+---
+title: "Root exudate metabolite ordination"
+subtitle: "log1p transformation, Bray–Curtis PCoA and PERMANOVA"
+author: "Xiaoping Fan"
+date: "`r Sys.Date()`"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    toc_depth: 3
+    number_sections: true
+    theme: flatly
+    code_folding: hide
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE, dpi = 300)
+```
+
+# Setup
+
+```{r libraries}
+library(here)
+source(here("R", "config.R"))
+source(here("R", "utils.R"))
+source(here("R", "ordination_helpers.R"))
+
+library(dplyr); library(tidyr); library(readr); library(stringr); library(tibble)
+library(purrr); library(ggplot2); library(ggh4x); library(ggnewscale)
+library(vegan); library(ape); library(patchwork); library(e1071)
+
+paths <- get_paths("02_metabolite_ordination")
+```
+
+# Data loading and preprocessing
+
+```{r load-and-clean-data}
+# Metadata
+meta_raw <- read_csv(INPUT$metadata, show_col_types = FALSE) |>
+  mutate(across(where(is.character), str_trim))
+
+metadata <- meta_raw |>
+  transmute(
+    SampleID = as.character(sampleID),
+    condition = factor(condition, levels = condition_levels),
+    genotype = factor(genotype, levels = genotype_levels),
+    stage = factor(stage, levels = stage_levels),
+    sampling_date = sampling_date,
+    replicate = replicate
+  )
+
+message("Samples in metadata: ", nrow(metadata))
+message(
+  "NA — condition: ", sum(is.na(metadata$condition)),
+  " | genotype: ", sum(is.na(metadata$genotype)),
+  " | stage: ", sum(is.na(metadata$stage))
+)
+print(table(metadata$condition, metadata$genotype, useNA = "ifany"))
+
+# Compound × sample matrix
+raw_input <- read_csv(INPUT$metabolites, show_col_types = FALSE) |>
+  rename(compound = 1) |>
+  mutate(compound = clean_compound_names(compound))
+
+input_sample_columns <- ncol(raw_input) - 1
+input_metabolites <- nrow(raw_input)
+
+raw_metabolites <- raw_input |>
+  select(compound, where(~ !all(is.na(.x))))
+
+all_NA_sample_columns_removed <- input_sample_columns - (ncol(raw_metabolites) - 1)
+
+if (anyDuplicated(raw_metabolites$compound)) {
+  stop("Compound names are duplicated after removing the norm_ prefix.")
+}
+
+# Transpose to sample × metabolite matrix
+metabolite_matrix_full <- raw_metabolites |>
+  column_to_rownames("compound") |>
+  as.matrix()
+
+storage.mode(metabolite_matrix_full) <- "numeric"
+metabolite_matrix_full <- t(metabolite_matrix_full)
+
+# Remove metabolites with zero global variance
+keep_metabolites <- apply(
+  metabolite_matrix_full,
+  2,
+  function(x) isTRUE(var(x, na.rm = TRUE) > 0)
+)
+
+metabolite_matrix <- metabolite_matrix_full[, keep_metabolites, drop = FALSE]
+
+# Align matrix rows to metadata
+common_ids <- intersect(rownames(metabolite_matrix), metadata$SampleID)
+if (!length(common_ids)) {
+  stop("No sample IDs match between the metabolite matrix and metadata.")
+}
+
+metabolite_matrix <- metabolite_matrix[common_ids, , drop = FALSE]
+metadata <- metadata |>
+  filter(SampleID %in% common_ids) |>
+  arrange(match(SampleID, common_ids))
+
+if (!identical(rownames(metabolite_matrix), metadata$SampleID)) {
+  stop("Metabolite matrix and metadata are not in the same sample order.")
+}
+
+preprocessing_audit <- tibble(
+  item = c(
+    "input_samples",
+    "aligned_samples",
+    "input_metabolites",
+    "retained_metabolites",
+    "all_NA_sample_columns_removed",
+    "zero_variance_metabolites_removed",
+    "remaining_NA_cells"
+  ),
+  value = c(
+    input_sample_columns,
+    nrow(metabolite_matrix),
+    input_metabolites,
+    ncol(metabolite_matrix),
+    all_NA_sample_columns_removed,
+    ncol(metabolite_matrix_full) - ncol(metabolite_matrix),
+    sum(is.na(metabolite_matrix))
+  )
+)
+
+save_table(preprocessing_audit, paths$tables, "ordination_preprocessing_audit")
+
+message(
+  "Metabolites retained: ", ncol(metabolite_matrix),
+  " | Samples aligned: ", nrow(metabolite_matrix)
+)
+
+if (anyNA(metabolite_matrix)) {
+  stop("The aligned metabolite matrix contains NA values; no imputation is performed in this workflow.")
+}
+```
+
+# Distribution diagnostics
+
+The original workflow assessed compound-wise skewness and Shapiro–Wilk statistics before applying `log1p`. These diagnostics are retained as an audit of the transformation decision; they do not select different transformations for different metabolites.
+
+```{r distribution-diagnostics, fig.width=12, fig.height=7}
+normality_table <- map_dfr(colnames(metabolite_matrix), function(compound_i) {
+  x <- na.omit(as.numeric(metabolite_matrix[, compound_i]))
+  shapiro_result <- if (length(x) >= 3) {
+    shapiro.test(x)
+  } else {
+    list(statistic = NA_real_, p.value = NA_real_)
+  }
+
+  tibble(
+    compound = compound_i,
+    n = length(x),
+    skewness = e1071::skewness(x),
+    shapiro_W = as.numeric(shapiro_result$statistic),
+    shapiro_p = shapiro_result$p.value,
+    normal_sw = shapiro_result$p.value > 0.05,
+    skew_ok = abs(e1071::skewness(x)) < 1
+  )
+}) |>
+  mutate(
+    shapiro_p_adj = p.adjust(shapiro_p, method = "BH"),
+    recommend_log = !skew_ok | !normal_sw
+  )
+
+save_table(normality_table, paths$tables, "normality_shapiro_skewness")
+
+distribution_diagnostic <- ggplot(
+  normality_table,
+  aes(reorder(compound, skewness), skewness, fill = recommend_log)
+) +
+  geom_col(width = 0.8) +
+  geom_hline(yintercept = c(-1, 1), linetype = "dashed", colour = "red3", linewidth = 0.4) +
+  scale_fill_manual(values = c("FALSE" = "#74c476", "TRUE" = "#fb6a4a"), labels = c("FALSE" = "OK (|skew|<1)", "TRUE" = "Log recommended"), name = "") +
+  coord_flip() +
+  labs(title = "Skewness per compound", x = NULL, y = "Skewness") +
+  theme_bni(base_size = 7, legend_pos = "bottom")
+
+distribution_diagnostic
+```
+
+# log1p transformation
+
+The data are true non-negative metabolite contents and observed zeros are retained as zero. The transformation `log1p(x) = log(1 + x)` therefore preserves zeros while reducing right skew and the dominance of high-content compounds in the multivariate distance matrix.
+
+```{r transform}
+mat_log1p <- log1p(metabolite_matrix)
+```
+
+# Global PCoA and PERMANOVA
+
+```{r global-analysis}
+bray <- vegan::vegdist(mat_log1p, method = "bray")
+pcoa <- ape::pcoa(bray)
+variance <- round(100 * pcoa$values$Relative_eig[1:3], 2)
+axis1_label <- sprintf("PCo 1 (%.1f%%)", variance[1])
+axis2_label <- sprintf("PCo 2 (%.1f%%)", variance[2])
+
+scores <- as.data.frame(pcoa$vectors[, 1:3, drop = FALSE]) |>
+  rownames_to_column("SampleID") |>
+  rename(PC1 = Axis.1, PC2 = Axis.2, PC3 = Axis.3) |>
+  inner_join(metadata, by = "SampleID")
+
+metadata_planted <- metadata |>
+  filter(genotype != "Unplanted") |>
+  droplevels()
+ids_planted <- intersect(metadata_planted$SampleID, rownames(as.matrix(bray)))
+bray_planted <- as.dist(as.matrix(bray)[ids_planted, ids_planted])
+
+permanova_global <- run_perm_global(bray_planted, metadata_planted, distance_label = "Bray-Curtis (log1p), planted only")
+permanova_label <- build_perm_label(permanova_global)
+
+save_table(permanova_global, paths$tables, "PERMANOVA_global_bray")
+save_table(tibble(SampleID = rownames(as.matrix(bray))) |> bind_cols(as.data.frame(as.matrix(bray), check.names = FALSE)), paths$tables, "BrayCurtis_distance_matrix")
+save_table(scores, paths$tables, "source_data_global_PCoA_scores")
+```
+
+```{r fig3e, fig.width=5.8, fig.height=4.8}
+fig3e <- make_global_pcoa(scores, axis1_label, axis2_label, permanova_label, title = "PCoA Bray-Curtis (log1p)")
+fig3e
+save_figure(fig3e, paths$figures, "Fig3e_global_metabolite_PCoA", width = 5.8, height = 4.8)
+```
+
+# Stage-wise PCoA
+
+```{r stage-analysis}
+stage_results <- build_stage_results(bray, metadata)
+
+stage_permanova <- imap_dfr(stage_results, function(condition_result, condition_i) {
+  imap_dfr(condition_result, function(result, stage_i) {
+    if (is.null(result)) return(tibble())
+    tibble(condition = condition_i, stage = stage_i, R2 = result$perm_R2, p = result$perm_p, n = nrow(result$scores))
+  })
+})
+
+stage_scores <- imap_dfr(stage_results, function(condition_result, condition_i) {
+  imap_dfr(condition_result, function(result, stage_i) {
+    if (is.null(result)) return(tibble())
+    mutate(result$scores, condition_panel = condition_i, stage_panel = stage_i, PCo1_variance = result$var1, PCo2_variance = result$var2)
+  })
+})
+
+save_table(stage_permanova, paths$tables, "PERMANOVA_stagewise_genotype")
+save_table(stage_scores, paths$tables, "source_data_stagewise_PCoA_scores")
+```
+
+```{r figs9, fig.width=15, fig.height=4.5}
+figS9_soil <- make_stage_pcoa(stage_results, "Soil", "PCoA Bray-Curtis (log1p)")
+figS9_hydroponics <- make_stage_pcoa(stage_results, "Hydroponics", "PCoA Bray-Curtis (log1p)")
+
+figS9_soil
+figS9_hydroponics
+
+save_figure(figS9_soil, paths$figures, "FigS9_Soil_stagewise_PCoA", width = 15, height = 4.5)
+save_figure(figS9_hydroponics, paths$figures, "FigS9_Hydroponics_stagewise_PCoA", width = 15, height = 4.5)
+```
+
+# Session information
+
+```{r session-info}
+sessionInfo()
+```

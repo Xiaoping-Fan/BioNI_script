@@ -1,0 +1,1293 @@
+---
+title: "BNI profiles and composite index"
+author: "Xiaoping Fan"
+date: "`r Sys.Date()`"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    toc_depth: 3
+    code_folding: hide
+    theme: flatly
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE, fig.width = 10, fig.height = 5)
+
+source(here::here("R", "config.R"))
+source(here::here("R", "utils.R"))
+
+# Data and plotting
+library(dplyr)
+library(tidyr)
+library(purrr)
+library(tibble)
+library(readr)
+library(stringr)
+library(ggplot2)
+library(scales)
+library(grid)
+library(patchwork)
+library(ggh4x)
+library(ggnewscale)
+
+# Statistics, specialised figures and export
+library(vegan)
+library(nlme)
+library(emmeans)
+library(multcomp)
+library(car)
+library(ComplexHeatmap)
+library(circlize)
+library(RColorBrewer)
+library(ggradar2)
+library(openxlsx)
+
+source(here::here("R", "bni_profiles_helpers.R"))
+
+paths <- get_paths(ANALYSIS_STEPS[["bni_profiles"]])
+figure_dir <- paths$figures
+table_dir <- paths$tables
+
+walk(c(figure_dir, table_dir, dirname(INPUT$composite_bni)), dir.create, recursive = TRUE, showWarnings = FALSE)
+```
+
+## Purpose
+
+This document generates the complete manuscript figure centred on BNI profiles 
+and the composite BNI index:
+
+- Fig. 1a-f;
+- Supplementary Figs. S2-S5;
+- Supplementary Tables S1-S6;
+- one source-data workbook per multi-panel figure;
+- the replicate-level composite BNI data product used by
+  `04_plant_physiology.Rmd`.
+
+## 1. Figure registry, traits and input data
+
+```{r registry-and-inputs}
+figure_registry <- tribble(
+  ~figure, ~panel, ~analysis, ~data_level,
+  "Fig1", "a", "BNI profile heatmap", "condition × genotype × stage mean",
+  "Fig1", "b", "BNI profile PCoA", "biological replicate",
+  "Fig1", "c", "BNI radar profiles", "condition × genotype × stage mean",
+  "Fig1", "d", "Composite BNI index bar plot", "biological replicate and mean ± SE",
+  "Fig1", "e", "Composite BNI index, Soil", "biological replicate and mean ± SE",
+  "Fig1", "f", "Composite BNI index, Hydroponics", "biological replicate and mean ± SE",
+  "FigS2", NA, "Individual BNI indicators", "biological replicate and mean ± SE",
+  "FigS3", NA, "Heatmap row dendrogram", "condition × genotype × stage mean",
+  "FigS4", NA, "Radar axis-order sensitivity", "condition × genotype × stage mean",
+  "FigS5", NA, "Composite-index methods", "biological replicate and mean ± SE"
+)
+
+data_raw <- readRDS(INPUT$raw) |> set_factor_levels()
+norm_wide <- readRDS(INPUT$norm_wide) |> set_factor_levels()
+trait_groups <- readRDS(INPUT$trait_groups)
+
+traits_culture <- trait_groups$traits_culture
+
+traits_soil_radar <- c("inhib_aoa_rhizo", "inhib_aob_rhizo", traits_culture)
+
+traits_hydro_radar <- traits_culture
+
+scaled_cols_soil <- paste0(traits_soil_radar, "_scaled_01")
+scaled_cols_hydro <- paste0(traits_hydro_radar, "_scaled_01")
+
+short_labels <- c(
+  inhib_aoa_rhizo = "qAOA",
+  inhib_aob_rhizo = "qAOB",
+  fast_nviennensis = "Nv",
+  fast_nfranklandianus = "Nf",
+  fast_nmultifomis = "Nm",
+  fast_lux_neuropaea = "Ne",
+  biolumi_neuropaea = "BN",
+  inhib_aoa_rhizo_scaled_01 = "qAOA",
+  inhib_aob_rhizo_scaled_01 = "qAOB",
+  fast_nviennensis_scaled_01 = "Nv",
+  fast_nfranklandianus_scaled_01 = "Nf",
+  fast_nmultifomis_scaled_01 = "Nm",
+  fast_lux_neuropaea_scaled_01 = "Ne",
+  biolumi_neuropaea_scaled_01 = "BN"
+)
+
+planted_genotypes <- setdiff(genotype_levels, "Unplanted")
+planted_cols <- genotype_cols[planted_genotypes]
+planted_fill_cols <- genotype_fill_cols[planted_genotypes]
+
+cat(
+  "Raw dataset:", nrow(data_raw), "rows ×", ncol(data_raw), "columns\n",
+  "Normalised dataset:", nrow(norm_wide), "rows ×", ncol(norm_wide), "columns\n",
+  "Culture indicators:", paste(traits_culture, collapse = ", "), "\n"
+)
+```
+
+## 2. Shared helper functions
+
+The statistical, PCoA, radar, composite-index, plotting and export
+functions are loaded from `R/bni_profiles_helpers.R`.
+
+## 3. Fig. 1a: BNI profile heatmap
+
+The heatmap uses the five culture-based indicators shared between soil and
+hydroponic systems. Values are min-max standardised jointly across both systems,
+then averaged within each condition × genotype × developmental-stage group.
+Rows are clustered by Euclidean distance and average linkage and displayed as
+two separated primary row clusters. Indicator columns remain in the predefined
+biological order and are not clustered. The left colour strip denotes
+cultivation condition; symbol fill denotes genotype and symbol shape denotes
+developmental stage.
+
+```{r fig1a-data}
+culture_replicates <- data_raw |>
+  filter(condition %in% condition_levels, genotype %in% planted_genotypes) |>
+  droplevels() |>
+  dplyr::select(condition, genotype, stage, replicate, pot_id, all_of(traits_culture)) |>
+  scale_01_df(traits_culture)
+
+heatmap_means <- culture_replicates |>
+  group_by(condition, genotype, stage) |>
+  summarise(across(all_of(traits_culture), mean_or_na), .groups = "drop") |>
+  filter(rowSums(!is.na(across(all_of(traits_culture)))) > 0) |>
+  mutate(row_id = paste(condition, genotype, stage, sep = "_"))
+
+heatmap_matrix <- as.matrix(heatmap_means[traits_culture])
+
+rownames(heatmap_matrix) <- heatmap_means$row_id
+colnames(heatmap_matrix) <- unname(short_labels[traits_culture])
+
+heatmap_matrix <- heatmap_matrix[ , colSums(!is.na(heatmap_matrix)) > 0, drop = FALSE ]
+row_hclust <- hclust(dist(heatmap_matrix, method = "euclidean"), method = "average")
+
+# Only used for exporting cluster assignments
+row_cluster_k2 <- cutree( row_hclust, k = 2)[rownames(heatmap_matrix)]
+heatmap_row_metadata <- heatmap_means |> arrange(match(row_id, rownames(heatmap_matrix)))
+
+# 80-colour reversed RdBu palette used in the manuscript heatmap. 
+# Low values are blue and high values are red.
+heatmap_colours <- colorRampPalette(rev(RColorBrewer::brewer.pal(9, "RdBu")))(80)
+
+# One compact row annotation combines:
+#   colour strip = cultivation condition
+#   symbol fill  = genotype
+#   symbol shape = developmental stage
+heatmap_design_annotation <- ComplexHeatmap::rowAnnotation(
+  Condition = heatmap_row_metadata$condition,
+  Design = ComplexHeatmap::anno_simple(
+    rep("sample", nrow(heatmap_row_metadata)),
+    col = c(sample = "white"),
+    border = FALSE,
+    pch = unname(stage_shapes[as.character(heatmap_row_metadata$stage)]),
+    pt_gp = gpar(
+      fill = unname(planted_cols[as.character(heatmap_row_metadata$genotype)]),
+      col = ifelse(heatmap_row_metadata$condition == "Soil", "black", "transparent"),
+      lwd = 0.45
+    ),
+    pt_size = unit(2.4, "mm")
+  ),
+  col = list(Condition = condition_cols),
+  simple_anno_size = unit(3, "mm"),
+  show_annotation_name = FALSE,
+  show_legend = FALSE
+)
+
+heatmap_hydro_genotype_legend <- ComplexHeatmap::Legend(
+  title = "Genotype (Hydroponics)",
+  labels = c("Roelfs parent", "Roelfs BNI", "Persia 44"),
+  type = "points",
+  pch = rep(21, length(planted_genotypes)),
+  legend_gp = gpar(fill = unname(planted_cols[planted_genotypes]), col = "transparent"),
+  size = unit(2.4, "mm"),
+  title_gp = gpar(fontsize = 6.5),
+  labels_gp = gpar(fontsize = 5.5)
+)
+
+heatmap_soil_genotype_legend <- ComplexHeatmap::Legend(
+  title = "Genotype (Soil)",
+  labels = c("Roelfs parent", "Roelfs BNI", "Persia 44"),
+  type = "points",
+  pch = rep(21, length(planted_genotypes)),
+  legend_gp = gpar(fill = unname(planted_cols[planted_genotypes]), col = "black", lwd = 0.45),
+  size = unit(2.4, "mm"),
+  title_gp = gpar(fontsize = 6.5),
+  labels_gp = gpar(fontsize = 5.5)
+)
+
+heatmap_stage_legend <- ComplexHeatmap::Legend(
+  title = "Stage",
+  labels = stage_levels,
+  type = "points",
+  pch = unname(stage_shapes[stage_levels]),
+  legend_gp = gpar(fill = "white", col = "black", lwd = 0.45),
+  size = unit(2.4, "mm"),
+  title_gp = gpar(fontsize = 6.5),
+  labels_gp = gpar(fontsize = 5.5)
+)
+
+heatmap_condition_legend <- ComplexHeatmap::Legend(
+  title = "Condition",
+  labels = condition_levels,
+  type = "grid",
+  legend_gp = gpar(fill = unname(condition_cols[condition_levels]), col = NA),
+  grid_width = unit(3, "mm"),
+  grid_height = unit(3, "mm"),
+  title_gp = gpar(fontsize = 6.5),
+  labels_gp = gpar(fontsize = 5.5)
+)
+
+heatmap_design_legends <- list(
+  heatmap_hydro_genotype_legend,
+  heatmap_soil_genotype_legend,
+  heatmap_stage_legend,
+  heatmap_condition_legend
+)
+```
+
+```{r fig1a-plot, fig.width=6, fig.height=8, out.width='70%'}
+fig1a <- ComplexHeatmap::Heatmap(
+  heatmap_matrix,
+  name = "Inhibition",
+  col = heatmap_colours,
+  cluster_rows = as.dendrogram(row_hclust),
+  cluster_columns = TRUE,
+  show_column_dend = FALSE,
+  row_split = 2,
+  # cluster_row_slices = FALSE,
+  row_gap = unit(2, "mm"),
+  show_row_dend = TRUE,
+  row_dend_width = unit(18, "mm"),
+  row_title = NULL,
+  left_annotation = heatmap_design_annotation,
+  show_row_names = FALSE,
+  column_names_gp = gpar(fontsize = 6.5),
+  column_names_rot = 0,
+  na_col = "grey90",
+  column_title = NULL,
+  heatmap_legend_param = list(title_gp = gpar(fontsize = 6.5), labels_gp = gpar(fontsize = 5.5))
+)
+
+draw_fig1a <- function() {
+  ComplexHeatmap::draw(
+    fig1a,
+    heatmap_legend_side = "right",
+    annotation_legend_side = "right",
+    annotation_legend_list = heatmap_design_legends,
+    merge_legends = FALSE
+  )
+}
+
+fig1a_drawn <- draw_fig1a()
+
+HEATMAP_WIDTH_CM <- 10.5
+HEATMAP_HEIGHT_CM <- 12
+
+pdf(file.path(figure_dir, "Fig1a_BNI_profile_heatmap.pdf"), width = HEATMAP_WIDTH_CM / 2.54, height = HEATMAP_HEIGHT_CM / 2.54)
+draw_fig1a()
+dev.off()
+
+png(file.path(figure_dir, "Fig1a_BNI_profile_heatmap.png"), width = HEATMAP_WIDTH_CM, height = HEATMAP_HEIGHT_CM, units = "cm", res = 320)
+draw_fig1a()
+dev.off()
+```
+
+```{r fig1a-cluster-table}
+heatmap_row_order <- ComplexHeatmap::row_order(fig1a_drawn)
+
+if (is.list(heatmap_row_order)) {
+  heatmap_row_order <- unlist(heatmap_row_order, use.names = FALSE)
+}
+
+table_s2_clusters <- heatmap_row_metadata |>
+  mutate(heatmap_order = match(seq_len(n()), heatmap_row_order), row_cluster_k2 = unname(row_cluster_k2[row_id])) |>
+  arrange(heatmap_order) |>
+  dplyr::select(heatmap_order, row_cluster_k2, row_id, condition, genotype, stage, all_of(traits_culture))
+```
+
+## 4. Fig. 1b: PCoA and PERMANOVA
+
+The PCoA uses biological replicates and the same five jointly standardised
+culture indicators as Fig. 1a. Missing values are replaced by the corresponding
+condition × genotype × stage mean. Rows with unresolved missing values or a
+zero total profile are excluded before Bray-Curtis calculation.
+
+
+```{r fig1b-analysis}
+pcoa_clean <- drop_all_na(culture_replicates, traits_culture)
+
+pcoa_input <- pcoa_clean$df |>
+  fill_na_group_mean(pcoa_clean$traits) |>
+  mutate(
+    condition = factor(condition, levels = condition_levels),
+    genotype = factor(genotype, levels = planted_genotypes),
+    stage = factor(stage, levels = stage_levels)
+  ) |>
+  droplevels()
+
+pcoa_result <- run_pcoa(pcoa_input, pcoa_clean$traits)
+
+pcoa_coordinates <- pcoa_result$data
+
+pcoa_variance_table <- pcoa_result$variance_table
+
+table_s3_permanova <- run_permanova(pcoa_result$distance, pcoa_input)
+
+axis1_percent <- pcoa_variance_table |>
+  filter(axis == "PCo1") |>
+  pull(variance_percent_positive_total)
+
+axis2_percent <- pcoa_variance_table |>
+  filter(axis == "PCo2") |>
+  pull(variance_percent_positive_total)
+
+pcoa_label <- make_permanova_label(table_s3_permanova, nrow(pcoa_input))
+
+fig1b <- make_pcoa_plot(pcoa_coordinates, paste0("PCo 1 (", round(axis1_percent, 1), "%)"), paste0("PCo 2 (", round(axis2_percent, 1), "%)"), pcoa_label)
+
+fig1b
+
+save_figure(fig1b, figure_dir, "Fig1b_BNI_profile_PCoA", width = 6, height = 5)
+```
+
+
+## 5. Fig. 1c: radar profiles
+
+The combined radar figure. Individual radar panels are created in memory but are not printed or
+saved separately, avoiding unreadable 1-inch preview panels.
+
+
+```{r fig1c-build, results='hide'}
+soil_radar_input <- prepare_radar_means(norm_wide, "Soil", scaled_cols_soil)
+
+hydro_radar_input <- prepare_radar_means(norm_wide, "Hydroponics", scaled_cols_hydro)
+
+soil_radar_means <- soil_radar_input$data
+hydro_radar_means <- hydro_radar_input$data
+
+soil_radar_traits <- soil_radar_input$traits
+hydro_radar_traits <- hydro_radar_input$traits
+
+build_radar_plot_list <- function(data, traits, condition_value) {
+  plots <- list()
+
+  for (stage_value in stage_levels) {
+    stage_data <- data |>
+      filter(stage == stage_value) |>
+      arrange(genotype)
+
+    if (!nrow(stage_data)) next
+
+    radar_data <- stage_data |>
+      dplyr::select(group = genotype, all_of(traits))
+
+    names(radar_data)[-1] <- unname(short_labels[names(radar_data)[-1]])
+
+    axis_labels <- names(radar_data)[-1]
+
+    plot <- make_radar_panel(radar_data, axis_labels, paste0(condition_value, " - ", stage_value))
+
+    plots[[stage_value]] <- plot
+  }
+
+  plots
+}
+
+soil_radar_plots <- build_radar_plot_list(soil_radar_means, soil_radar_traits, "Soil")
+
+hydro_radar_plots <- build_radar_plot_list(hydro_radar_means, hydro_radar_traits, "Hydroponics")
+
+soil_radar_row <- wrap_plots(soil_radar_plots, ncol = 4, guides = "collect") &
+  theme(legend.position = "right")
+
+hydro_radar_row <- wrap_plots(hydro_radar_plots, ncol = 4, guides = "collect") &
+  theme(legend.position = "right")
+
+fig1c <- (soil_radar_row / hydro_radar_row) +
+  plot_layout(guides = "collect") &
+  theme(legend.position = "right")
+```
+
+```{r fig1c-display, fig.width=11, fig.height=5.5}
+fig1c
+
+save_figure(fig1c, figure_dir, "Fig1c_BNI_radar_profiles", width = 11, height = 5.5)
+```
+
+```{r fig1c-source-data}
+radar_source_data <- bind_rows(
+  soil_radar_means |>
+    mutate(condition = "Soil") |>
+    pivot_longer(all_of(soil_radar_traits), names_to = "indicator_column", values_to = "scaled_mean"),
+  hydro_radar_means |>
+    mutate(condition = "Hydroponics") |>
+    pivot_longer(all_of(hydro_radar_traits), names_to = "indicator_column", values_to = "scaled_mean")
+) |>
+  mutate(indicator = unname(short_labels[indicator_column])) |>
+  dplyr::select(condition, genotype, stage, indicator, indicator_column, scaled_mean)
+```
+
+## 6. Fig. 1d-f: composite BNI index
+
+The replicate-level composite BNI index is the fixed-axis-order radar polygon
+area divided by the theoretical maximum area for the corresponding number of
+indicators. Soil uses seven indicators and hydroponics uses five.
+
+
+```{r composite-index-data}
+soil_composite <- prepare_composite_system(norm_wide, "Soil", scaled_cols_soil)
+
+hydro_composite <- prepare_composite_system(norm_wide, "Hydroponics", scaled_cols_hydro)
+
+composite_data <- bind_rows(soil_composite$data, hydro_composite$data) |>
+  arrange(condition, stage, genotype, replicate)
+
+composite_export_columns <- c(
+  "condition",
+  "genotype",
+  "stage",
+  "pot_id",
+  "replicate",
+  "xiaoping_pot_id",
+  "radar_area",
+  "radar_area_norm",
+  "composite_BNI_index",
+  "n_indicators",
+  "reference_area"
+)
+
+composite_export <- composite_data |> dplyr::select(any_of(composite_export_columns))
+composite_join_keys <- c("condition", "genotype", "stage", "pot_id", "replicate")
+
+missing_join_keys <- setdiff(composite_join_keys, names(composite_export))
+
+if (length(missing_join_keys)) {
+  stop("Composite BNI output is missing join keys: ", paste(missing_join_keys, collapse = ", "))
+}
+
+composite_key_check <- composite_export |>
+  normalise_join_keys(composite_join_keys)
+
+assert_unique_keys(composite_key_check, composite_join_keys, "Composite BNI data")
+
+readr::write_csv(composite_export, file.path(table_dir, "composite_BNI_index_per_replicate.csv"))
+
+# Shared downstream data product. The same path is used by
+# 04_plant_physiology.Rmd. This calculation can later be moved into
+# 02_standardisation.Rmd without changing downstream code.
+readr::write_csv(composite_export, INPUT$composite_bni)
+```
+
+```{r composite-statistics}
+composite_result <- run_gaussian_response(composite_data, "composite_BNI_index", cld_adjust = "tukey")
+
+composite_summary <- composite_result$summary
+
+composite_global_label <- joint_label(composite_result$joint_global)
+```
+
+
+```{r fig1d-f, fig.width=8, fig.height=6}
+fig1d <- make_composite_bar_plot(composite_summary, composite_data, composite_global_label)
+
+fig1e <- make_composite_line_plot(composite_summary, "Soil")
+
+fig1f <- make_composite_line_plot(composite_summary, "Hydroponics")
+
+fig1d
+fig1e
+fig1f
+
+save_figure(fig1d, figure_dir, "Fig1d_composite_BNI_barplot", width = 8, height = 6)
+
+save_figure(fig1e, figure_dir, "Fig1e_composite_BNI_soil", width = 5, height = 4.5)
+
+save_figure(fig1f, figure_dir, "Fig1f_composite_BNI_hydroponics", width = 5, height = 4.5)
+```
+
+## 7. Supplementary Fig. S2: individual BNI indicators
+
+All seven indicators are analysed with the same Gaussian-GLS workflow. Soil
+contains seven indicators; hydroponics contains the five culture-based
+indicators. Genotype comparisons are Tukey adjusted. The highest-mean genotype
+is assigned the highest CLD position.
+
+```{r figS2-analysis}
+indicator_registry <- tibble(
+  response = unique(c(traits_culture, "inhib_aoa_rhizo", "inhib_aob_rhizo")),
+  indicator = unname(short_labels[response])
+) |>
+  mutate(indicator = coalesce(indicator, response)) |>
+  distinct(indicator, .keep_all = TRUE)
+
+individual_indicator_order <- indicator_registry$response
+
+individual_indicator_results <- map(
+  set_names(individual_indicator_order),
+  ~ run_gaussian_response(data_raw, .x, cld_adjust = "tukey")
+)
+
+indicator_y_limits <- list(
+  fast_nviennensis = c(0, 60),
+  fast_nfranklandianus = c(-20, 60),
+  fast_nmultifomis = c(0, 60),
+  fast_lux_neuropaea = c(0, 60),
+  biolumi_neuropaea = c(0, 60),
+  inhib_aoa_rhizo = c(NA, 100),
+  inhib_aob_rhizo = c(0, 100)
+)
+```
+
+
+```{r figS2, fig.width=10, fig.height=5}
+soil_indicator_panels <- map2(
+  individual_indicator_order,
+  seq_along(individual_indicator_order),
+  \(trait, index) {
+    make_indicator_panel(
+      individual_indicator_results[[trait]]$summary,
+      trait,
+      "Soil",
+      show_y_axis = index == 1,
+      show_condition_tag = index == length(individual_indicator_order),
+      condition_tag = "Soil",
+      y_limits = indicator_y_limits[[trait]]
+    )
+  }
+)
+
+hydro_indicator_panels <- c(
+  map2(
+    traits_culture,
+    seq_along(traits_culture),
+    \(trait, index) {
+      make_indicator_panel(individual_indicator_results[[trait]]$summary, trait, "Hydroponics", show_y_axis = index == 1, y_limits = indicator_y_limits[[trait]])
+    }
+  ),
+  list(
+    plot_spacer(),
+    plot_spacer() +
+      labs(tag = "Hydroponics") +
+      theme(plot.tag = element_text(size = 6.5, hjust = 0, vjust = 0.5), plot.tag.position = "right")
+  )
+)
+
+figS2 <- wrap_plots(c(soil_indicator_panels, hydro_indicator_panels), ncol = 7) +
+  plot_layout(guides = "collect") &
+  theme(legend.position = "right", legend.text = element_text(size = 5.5), legend.title = element_text(size = 6.5), legend.key.size = unit(0.3, "cm"))
+
+figS2
+
+save_figure(figS2, figure_dir, "FigS2_individual_BNI_indicators", width = 10, height = 5)
+```
+
+## 8. Supplementary Fig. S3: heatmap row dendrogram
+
+Only row-clustering support is retained. Column-clustering results are excluded
+from the manuscript workflow.
+
+```{r figS3, fig.width=4.5, fig.height=4}
+row_merge_heights <- tibble(step = seq_along(row_hclust$height), height = rev(row_hclust$height)) |>
+  mutate(drop_to_next = height - lead(height), cut_interpretation = if_else(step == 1, "k = 2", NA_character_))
+
+figS3 <- ggplot(row_merge_heights, aes(step, height)) +
+  geom_line(linewidth = 0.4) +
+  geom_point(size = 1.2) +
+  geom_vline(xintercept = 1, linetype = "dashed", colour = "grey50", linewidth = 0.3) +
+  annotate("text", x = 1, y = max(row_merge_heights$height) * 0.96, label = "k = 2", size = 2.2, colour = "grey40", hjust = -0.1) +
+  labs(x = "Merge step (top → bottom)", y = "Merge height (Euclidean)") +
+  ggh4x::force_panelsizes(rows = unit(4, "cm"), cols = unit(4, "cm")) +
+  theme_bw(base_size = 7) +
+  theme(panel.grid.minor = element_blank())
+
+figS3
+
+save_figure(figS3, figure_dir, "FigS3_heatmap_row_dendrogram", width = 4.5, height = 4)
+```
+
+## 9. Supplementary Fig. S4: radar-axis-order sensitivity
+
+Radar area is invariant to rotation and reflection. The analysis therefore
+evaluates one representative from each rotational and reflection-equivalent
+axis-order class: 12 unique orders for five axes and 360 for seven axes.
+
+
+```{r figS4-data}
+axis_order_values <- bind_rows(
+  scan_axis_orders(soil_radar_means, soil_radar_traits, "Soil"),
+  scan_axis_orders(hydro_radar_means, hydro_radar_traits, "Hydroponics")
+) |>
+  mutate(
+    condition = factor(condition, levels = condition_levels),
+    stage = factor(stage, levels = stage_levels),
+    genotype = factor(genotype, levels = planted_genotypes)
+  )
+
+axis_order_envelope <- axis_order_values |>
+  group_by(condition, stage, genotype) |>
+  summarise(
+    n_unique_orders = n(),
+    area_min = min(normalised_area, na.rm = TRUE),
+    area_max = max(normalised_area, na.rm = TRUE),
+    area_mean = mean(normalised_area, na.rm = TRUE),
+    area_sd = sd(normalised_area, na.rm = TRUE),
+    .groups = "drop"
+  )
+```
+
+```{r figS4, fig.width=8.5, fig.height=5}
+figS4 <- ggplot(axis_order_envelope, aes(genotype, colour = genotype)) +
+  geom_linerange(aes(ymin = area_min, ymax = area_max), linewidth = 0.3) +
+  geom_point(aes(y = area_mean), size = 0.7) +
+  ggh4x::facet_grid2(condition ~ stage, scales = "fixed", axes = "all", remove_labels = "y") +
+  scale_colour_manual(values = planted_cols, limits = planted_genotypes, breaks = planted_genotypes, name = "Genotype") +
+  labs(x = NULL, y = "Normalised radar area") +
+  theme_bni(base_size = 7, x_angle = 30, legend_pos = "bottom") +
+  ggh4x::force_panelsizes(rows = unit(2.5, "cm"), cols = unit(2.5, "cm"))
+
+figS4
+
+save_figure(figS4, figure_dir, "FigS4_radar_axis_order_sensitivity", width = 8.5, height = 5)
+```
+
+## 10. Supplementary Fig. S5: composite-index method sensitivity
+
+Four methods are compared at the biological-replicate level:
+
+1. fixed-order radar area;
+2. permutation-mean radar index;
+3. arithmetic mean;
+4. biological-dimension index.
+
+Scores are z-standardised separately within each condition and calculation
+method before summarising genotype × developmental-stage means and SE.
+
+
+```{r figS5-data}
+method_scores <- bind_rows(
+  calculate_method_scores(norm_wide, "Soil", scaled_cols_soil),
+  calculate_method_scores(norm_wide, "Hydroponics", scaled_cols_hydro)
+) |>
+  pivot_longer(
+    cols = all_of(names(method_labels)),
+    names_to = "method",
+    values_to = "score"
+  ) |>
+  filter(!is.na(score)) |>
+  group_by(condition, method) |>
+  mutate(z_score = z_within_group(score)) |>
+  ungroup() |>
+  mutate(
+    condition = factor(condition, levels = condition_levels),
+    genotype = factor(genotype, levels = planted_genotypes),
+    stage = factor(stage, levels = stage_levels),
+    method = factor(method, levels = names(method_labels), labels = method_labels)
+  )
+
+method_levels <- levels(method_scores$method)
+
+method_results <- split(method_scores, method_scores$method, drop = TRUE) |>
+  map(\(method_data) run_gaussian_response(method_data, response = "score", cld_adjust = "tukey"))
+
+bind_method_result <- function(results, component, method_levels) {
+  imap_dfr(results, \(result, method_name) {
+    result[[component]] |>
+      mutate(
+        method = factor(method_name, levels = method_levels),
+        .before = 1
+      )
+  })
+}
+
+method_descriptive <- bind_method_result(method_results, "summary", method_levels)
+
+method_cld <- bind_method_result(method_results, "cld", method_levels)
+
+method_pairwise <- bind_method_result(method_results, "pairwise", method_levels)
+
+method_model_selection <- bind_method_result(method_results, "model_info", method_levels)
+
+method_diagnostics <- bind_method_result(method_results, "diagnostics", method_levels)
+
+method_summary <- method_scores |>
+  group_by(condition, method, genotype, stage) |>
+  summarise(
+    n = n(),
+    mean_z = mean(z_score, na.rm = TRUE),
+    se_z = se_or_na(z_score),
+    .groups = "drop"
+  ) |>
+  left_join(
+    method_cld |>
+      dplyr::select(method, condition, stage, genotype, cld),
+    by = c("method", "condition", "stage", "genotype")
+  ) |>
+  group_by(condition, method) |>
+  mutate(
+    panel_range = diff(range(c(
+      mean_z - se_z, mean_z + se_z
+    ), na.rm = TRUE)),
+    y_cld = mean_z + se_z + 0.05 * panel_range
+  ) |>
+  ungroup() |>
+  dplyr::select(-panel_range)
+```
+
+```{r figS5, fig.width=10, fig.height=5}
+figS5 <- ggplot(
+  method_summary, aes( x = stage, y = mean_z, colour = genotype, group = genotype ) ) +
+  geom_line(linewidth = 0.2) +
+  geom_errorbar(aes(ymin = mean_z - se_z, ymax = mean_z + se_z), width = 0.12, linewidth = 0.2 ) +
+  geom_point(size = 0.7) +
+  geom_text( aes(y = y_cld, label = cld), size = 2, vjust = 0, show.legend = FALSE
+  ) +
+  ggh4x::facet_grid2(
+    condition ~ method, scales = "fixed", axes = "all", remove_labels = "y", 
+    labeller = ggplot2::labeller(method = scales::label_wrap(20))
+  ) +
+  scale_colour_manual( values = planted_cols, limits = planted_genotypes, 
+                       breaks = planted_genotypes, name = "Genotype" ) + 
+  scale_y_continuous(expand = expansion(mult = c(0.05, 0.14))) +
+  labs(x = NULL, y = "Composite score (z within condition and method)") +
+  theme_bni( base_size = 7, x_angle = 25, legend_pos = "bottom" ) + 
+  ggh4x::force_panelsizes(rows = unit(2.5, "cm"), cols = unit(2.5, "cm")) +
+  theme(strip.text.x = element_text(size = 5.5, lineheight = 0.9))
+
+figS5
+
+save_figure( figS5, figure_dir, "FigS5_composite_index_methods", width = 10, height = 5 ) 
+```
+
+## 11. Source-data workbooks
+
+
+```{r export-fig1-source-data}
+fig1a_source <- table_s2_clusters
+
+fig1b_source <- pcoa_coordinates |>
+  dplyr::select(condition, genotype, stage, replicate, pot_id, Axis1, Axis2, all_of(traits_culture))
+
+fig1c_source <- radar_source_data
+
+fig1d_source <- summary_with_replicates(composite_data, composite_summary, "composite_BNI_index")
+
+fig1e_source <- summary_with_replicates(composite_data, composite_summary, "composite_BNI_index", "Soil")
+
+fig1f_source <- summary_with_replicates(composite_data, composite_summary, "composite_BNI_index", "Hydroponics")
+
+fig1_source_readme <- figure_registry |>
+  filter(figure == "Fig1") |>
+  mutate(worksheet = paste0(figure, panel)) |>
+  dplyr::select(worksheet, panel, analysis, data_level)
+
+write_workbook(
+  list(
+    README = fig1_source_readme,
+    Fig1a = fig1a_source,
+    Fig1b = fig1b_source,
+    Fig1c = fig1c_source,
+    Fig1d = fig1d_source,
+    Fig1e = fig1e_source,
+    Fig1f = fig1f_source
+  ),
+  file.path(table_dir, "Fig1_source_data.xlsx")
+)
+```
+
+```{r export-figs2-source-data}
+figS2_sheet_registry <- tribble(
+  ~sheet, ~condition, ~trait,
+  "Soil_Nv", "Soil", "fast_nviennensis",
+  "Soil_Nf", "Soil", "fast_nfranklandianus",
+  "Soil_Nm", "Soil", "fast_nmultifomis",
+  "Soil_Ne", "Soil", "fast_lux_neuropaea",
+  "Soil_BN", "Soil", "biolumi_neuropaea",
+  "Soil_qAOA", "Soil", "inhib_aoa_rhizo",
+  "Soil_qAOB", "Soil", "inhib_aob_rhizo",
+  "Hydro_Nv", "Hydroponics", "fast_nviennensis",
+  "Hydro_Nf", "Hydroponics", "fast_nfranklandianus",
+  "Hydro_Nm", "Hydroponics", "fast_nmultifomis",
+  "Hydro_Ne", "Hydroponics", "fast_lux_neuropaea",
+  "Hydro_BN", "Hydroponics", "biolumi_neuropaea"
+)
+
+figS2_sheets <- map(
+  seq_len(nrow(figS2_sheet_registry)),
+  \(index) {
+    row <- figS2_sheet_registry[index, ]
+
+    summary_with_replicates(data_raw, individual_indicator_results[[row$trait]]$summary, row$trait, row$condition)
+  }
+)
+
+names(figS2_sheets) <- figS2_sheet_registry$sheet
+
+write_workbook(c(list(README = figS2_sheet_registry |> mutate(indicator = unname(short_labels[trait]))), figS2_sheets), file.path(table_dir, "FigS2_source_data.xlsx"))
+```
+
+```{r export-figs3-source-data}
+write_workbook(
+  list(
+    README = tibble(
+      item = c("Distance", "Linkage", "Cut shown"),
+      description = c("Euclidean", "Average", "k = 2 primary row partition")
+    ),
+    FigS3 = row_merge_heights
+  ),
+  file.path(table_dir, "FigS3_source_data.xlsx")
+)
+```
+
+```{r export-figs4-source-data}
+figS4_panel_keys <- axis_order_envelope |> distinct(condition, stage) |> arrange(condition, stage)
+
+figS4_sheets <- map(
+  seq_len(nrow(figS4_panel_keys)),
+  \(index) {
+    key <- figS4_panel_keys[index, ]
+
+    axis_order_values |>
+      filter(condition == key$condition, stage == key$stage) |>
+      left_join(axis_order_envelope |> filter(condition == key$condition, stage == key$stage), by = c("condition", "stage", "genotype"))
+  }
+)
+
+names(figS4_sheets) <- paste(figS4_panel_keys$condition, figS4_panel_keys$stage, sep = "_")
+
+write_workbook(
+  c(
+    list(
+      README = figS4_panel_keys |>
+        mutate(worksheet = paste(condition, stage, sep = "_")) |>
+        dplyr::select(worksheet, condition, stage)
+    ),
+    figS4_sheets
+  ),
+  file.path(table_dir, "FigS4_source_data.xlsx")
+)
+```
+
+```{r export-figs5-source-data}
+figS5_panel_keys <- method_scores |> distinct(condition, method) |> arrange(condition, method)
+
+figS5_sheets <- map(
+  seq_len(nrow(figS5_panel_keys)),
+  \(index) {
+    key <- figS5_panel_keys[index, ]
+
+    method_scores |>
+      filter(condition == key$condition, method == key$method) |>
+      left_join(method_summary |> filter(condition == key$condition, method == key$method), 
+                by = c("condition", "method", "genotype", "stage"))
+  }
+)
+
+names(figS5_sheets) <- paste(figS5_panel_keys$condition, as.character(figS5_panel_keys$method), sep = "_")
+
+write_workbook(
+  c(
+    list(
+      README = figS5_panel_keys |>
+        mutate(worksheet = safe_sheet_name(paste(condition, as.character(method), sep = "_"))) |>
+        dplyr::select(worksheet, condition, method)
+    ),
+    figS5_sheets
+  ),
+  file.path(table_dir, "FigS5_source_data.xlsx")
+)
+```
+
+## 12. Supplementary Tables S1-S6
+
+### 12.1 Supplementary Table S1: individual indicators
+
+```{r table-s1}
+use_indicator_labels <- function(data) {
+  if (!"response" %in% names(data)) {
+    return(data)
+  }
+
+  data |>
+    left_join(indicator_registry, by = "response") |>
+    mutate(indicator = coalesce(indicator, response)) |>
+    relocate(indicator, .before = response) |>
+    dplyr::select(-response)
+}
+
+individual_model_selection <- individual_indicator_results |>
+  map_dfr("model_info") |>
+  use_indicator_labels()
+
+individual_joint_global <- individual_indicator_results |>
+  map_dfr("joint_global") |>
+  use_indicator_labels()
+
+individual_joint_condition <- individual_indicator_results |>
+  map_dfr("joint_condition") |>
+  use_indicator_labels()
+
+individual_condition_contrasts <- individual_indicator_results |>
+  map_dfr("condition_contrasts") |>
+  use_indicator_labels()
+
+individual_pairwise <- individual_indicator_results |>
+  map_dfr("pairwise") |>
+  use_indicator_labels()
+
+individual_cld <- individual_indicator_results |>
+  map_dfr("cld") |>
+  use_indicator_labels()
+
+individual_descriptive <- individual_indicator_results |>
+  map_dfr("summary") |>
+  use_indicator_labels()
+
+individual_cell_counts <- individual_indicator_results |>
+  map_dfr("cell_counts") |>
+  use_indicator_labels()
+
+individual_diagnostics <- individual_indicator_results |>
+  map_dfr("diagnostics") |>
+  use_indicator_labels()
+
+table_s1_readme <- tibble(
+  item = c("Title", "Indicators", "Model", "Variance selection", "Inference"),
+  description = c(
+    "Supplementary Table S1. Gaussian model selection, joint tests, Tukey-adjusted contrasts, descriptive statistics and residual diagnostics for the individual BNI indicators shown in Supplementary Fig. S2.",
+    "Indicator names follow the figure abbreviations: Nv, Nf, Nm, Ne, BN, qAOA and qAOB. Each indicator is included once.",
+    "A separate full-factorial Gaussian model was fitted for each indicator using all experimental factors available for that indicator.",
+    "Equal-variance and varIdent GLS models were compared using REML AIC; varIdent was retained when AIC improved by more than 2.",
+    "Joint tests and Tukey-adjusted genotype comparisons were calculated from the selected model using emmeans with mode = 'df.error'."
+  )
+)
+
+write_workbook(
+  list(
+    README = table_s1_readme,
+    Model_selection = individual_model_selection,
+    Joint_global = individual_joint_global,
+    Joint_condition = individual_joint_condition,
+    Condition_contrasts = individual_condition_contrasts,
+    Pairwise_genotype = individual_pairwise,
+    CLD = individual_cld,
+    Descriptive = individual_descriptive,
+    Cell_counts = individual_cell_counts,
+    Diagnostics = individual_diagnostics
+  ),
+  file.path(table_dir, "TableS1_individual_BNI_statistics.xlsx")
+)
+```
+
+### 12.2 Supplementary Table S2: heatmap row clusters
+
+```{r table-s2}
+write_workbook(
+  list(
+    README = tibble(
+      item = c("Title", "Distance", "Linkage", "Primary partition"),
+      description = c(
+        "Supplementary Table S2. Row cluster assignments for the heatmap in Fig. 1a.",
+        "Euclidean",
+        "Average",
+        "k = 2"
+      )
+    ),
+    Row_clusters = table_s2_clusters
+  ),
+  file.path(table_dir, "TableS2_heatmap_row_clusters.xlsx")
+)
+```
+
+### 12.3 Supplementary Table S3: PERMANOVA and PCoA-axis analyses
+
+```{r pcoa-axis-contribution-bni}
+fit_axis_contribution <- function(data, axis_name, formula_terms, scope_name) {
+  model_data <- data |>
+    dplyr::filter(!is.na(.data[[axis_name]])) |>
+    droplevels()
+
+  model <- stats::lm(stats::as.formula(paste(axis_name, "~", formula_terms)), data = model_data)
+
+  anova_table <- car::Anova(model, type = 2) |> as.data.frame() |> tibble::rownames_to_column("term")
+  total_sum_sq <- sum(anova_table$`Sum Sq`, na.rm = TRUE)
+  axis_label <- dplyr::recode(axis_name, Axis1 = "PCo1", Axis2 = "PCo2")
+
+  anova_table |>
+    dplyr::filter(.data$term != "Residuals") |>
+    dplyr::transmute(
+      scope = scope_name,
+      axis = axis_label,
+      model_formula = paste(axis_label, "~", formula_terms),
+      term = .data$term,
+      n = nrow(model_data),
+      df = .data$Df,
+      sum_sq = .data$`Sum Sq`,
+      eta_squared = .data$`Sum Sq` / total_sum_sq,
+      variance_percent = 100 * .data$`Sum Sq` / total_sum_sq,
+      F_value = .data$`F value`,
+      p_value = .data$`Pr(>F)`,
+      p_significance = p_to_stars(.data$`Pr(>F)`)
+    )
+}
+
+calculate_axis_contributions <- function(data) {
+  planted_data <- data |>
+    filter(genotype != "Unplanted") |>
+    mutate(
+      condition = droplevels(factor(condition)),
+      genotype = droplevels(factor(genotype)),
+      stage = droplevels(factor(stage))
+    )
+
+  overall <- bind_rows(
+    fit_axis_contribution(planted_data, "Axis1", "condition + genotype + stage", "Overall planted"),
+    fit_axis_contribution(planted_data, "Axis2", "condition + genotype + stage", "Overall planted")
+  )
+
+  soil_data <- planted_data |> filter(condition == "Soil") |> droplevels()
+  soil <- bind_rows(
+    fit_axis_contribution(soil_data, "Axis1", "genotype + stage", "Soil"),
+    fit_axis_contribution(soil_data, "Axis2", "genotype + stage", "Soil")
+  )
+
+  hydroponics_data <- planted_data |> filter(condition == "Hydroponics") |> droplevels()
+  hydroponics <- bind_rows(
+    fit_axis_contribution(hydroponics_data, "Axis1", "genotype + stage", "Hydroponics"),
+    fit_axis_contribution(hydroponics_data, "Axis2", "genotype + stage", "Hydroponics")
+  )
+
+  bind_rows(overall, soil, hydroponics)
+}
+
+table_s3_axis_contributions <- calculate_axis_contributions(pcoa_coordinates)
+
+table_s3_axis_contributions
+```
+
+
+```{r table-s3}
+table_s3_permanova_readme <- tibble(
+  item = c("Title", "Dissimilarity", "Model", "Permutations"),
+  description = c(
+    "Supplementary Table S3, Part A. PERMANOVA results for BNI profile differences based on Bray-Curtis dissimilarity.",
+    "Bray-Curtis",
+    "condition + genotype + stage; marginal tests",
+    "9999"
+  )
+)
+
+table_s3_pcoa_readme <- tibble(
+  item = c(
+    "Title",
+    "PCoA input",
+    "Overall models",
+    "Condition-specific models",
+    "Sum-of-squares test",
+    "Variance contribution",
+    "Interpretation"
+  ),
+  description = c(
+    "Supplementary Table S3, Part B. Type II ANOVA partitioning of PCo1 and PCo2 scores among growth condition, genotype and developmental stage for BNI profiles.",
+    "PCoA was based on Bray-Curtis dissimilarities calculated from five jointly 0-1-standardised culture-based BNI approaches at the biological-replicate level. Unplanted samples were excluded.",
+    "Separate additive linear models were fitted to PCo1 and PCo2 scores using growth condition, genotype and developmental stage as explanatory factors.",
+    "Separate models were fitted within soil and hydroponic conditions using genotype and developmental stage as explanatory factors.",
+    "F-statistics and p-values were obtained from Type II ANOVA.",
+    "eta_squared was calculated as the term sum of squares divided by the sum of all Type II ANOVA sums of squares. variance_percent is eta_squared multiplied by 100.",
+    "These percentages describe variation in individual PCoA-axis scores associated with each experimental factor. They are distinct from both the percentage of total PCoA variation represented by each axis and PERMANOVA R-squared values for the complete Bray-Curtis dissimilarity matrix."
+  )
+)
+
+write_workbook(
+  list(
+    README_PERMANOVA = table_s3_permanova_readme,
+    PERMANOVA = table_s3_permanova,
+    README_PCoA = table_s3_pcoa_readme,
+    Overall_three_factors = table_s3_axis_contributions |>
+      filter(scope == "Overall planted"),
+    Within_condition = table_s3_axis_contributions |>
+      filter(scope != "Overall planted")
+  ),
+  file.path(
+    table_dir,
+    "TableS3_PERMANOVA_and_PCoA_axis_contributions.xlsx"
+  )
+)
+```
+
+### 12.4 Supplementary Table S4: composite BNI statistics
+
+```{r table-s4}
+table_s4_readme <- tibble(
+  item = c(
+    "Title",
+    "Response",
+    "Model",
+    "Variance selection",
+    "Condition comparisons",
+    "Genotype comparisons"
+  ),
+  description = c(
+    "Supplementary Table S4. Statistical results for the composite BNI index shown in Fig. 1d-f.",
+    "Composite BNI index on the original 0-1 scale.",
+    "condition × stage × genotype Gaussian model.",
+    "Equal-variance and varIdent GLS models were compared using REML AIC; varIdent was retained when AIC improved by more than 2.",
+    "Soil-hydroponics contrasts were estimated from the selected full model, including contrasts within each stage × genotype combination.",
+    "Genotypes were compared within condition × stage using Tukey-adjusted estimated marginal means."
+  )
+)
+
+write_workbook(
+  list(
+    README = table_s4_readme,
+    Model_selection = composite_result$model_info,
+    Global_joint_tests = composite_result$joint_global,
+    Condition_joint_tests = composite_result$joint_condition,
+    Condition_contrasts = composite_result$condition_contrasts,
+    Pairwise_genotype = composite_result$pairwise,
+    CLD = composite_result$cld,
+    Descriptive = composite_result$summary,
+    Cell_counts = composite_result$cell_counts,
+    Diagnostics = composite_result$diagnostics
+  ),
+  file.path(table_dir, "TableS4_composite_BNI_statistics.xlsx")
+)
+```
+
+### 12.6 Supplementary Table S5: condition-specific joint tests
+
+```{r table-s5}
+write_workbook(
+  list(
+    README = tibble(
+      item = c("Title", "Source model"),
+      description = c(
+        "Supplementary Table S5 Condition-specific joint tests for genotype, developmental stage and their interaction on the composite BNI index.",
+        "The same selected full Gaussian-GLS model reported in Supplementary Table S5."
+      )
+    ),
+    Joint_tests = composite_result$joint_condition
+  ),
+  file.path(table_dir, "TableS5_composite_BNI_within_condition.xlsx")
+)
+```
+
+### 12.7 Supplementary Table S6: developmental-stage linear trends
+
+```{r table-s6}
+composite_model <- composite_result$model
+
+composite_model_data <- attr(composite_model, "model_data")
+
+stage_emmeans <- emmeans::emmeans(
+  composite_model, ~ stage | condition * genotype,
+  data = composite_model_data, mode = EMM_MODE
+)
+
+table_s6_linear_trends <- emmeans::contrast(
+  stage_emmeans,
+  method = "poly",
+  adjust = "none"
+) |>
+  as.data.frame() |>
+  dplyr::filter(.data$contrast == "linear") |>
+  dplyr::group_by(.data$condition) |>
+  dplyr::mutate(
+    p_value_holm = p.adjust(.data$p.value, method = "holm"),
+    p_significance = p_to_stars(.data$p_value_holm),
+    trend_direction = dplyr::case_when(
+      .data$estimate > 0 ~ "Positive",
+      .data$estimate < 0 ~ "Negative",
+      TRUE ~ "No change"
+    )
+  ) |>
+  dplyr::ungroup() |>
+  dplyr::transmute(
+    condition = .data$condition,
+    genotype = .data$genotype,
+    contrast = .data$contrast,
+    estimate = .data$estimate,
+    SE = .data$SE,
+    df = .data$df,
+    t_ratio = .data$t.ratio,
+    p_value_raw = .data$p.value,
+    p_value_holm = .data$p_value_holm,
+    p_significance = .data$p_significance,
+    trend_direction = .data$trend_direction
+  ) |>
+  dplyr::arrange(.data$condition, .data$genotype)
+
+table_s6_readme <- tibble::tibble(
+  item = c("Title", "Source model", "Trend test", "Stage order", "Multiple-testing adjustment", "Interpretation"),
+  description = c(
+    "Supplementary Table S6. Linear trends in the composite BNI index across developmental stages for each wheat genotype within each growth condition.",
+    "The selected Gaussian-GLS model reported in Supplementary Table S6.",
+    "Orthogonal polynomial contrasts were applied to stage estimated marginal means; only the linear contrast is reported.",
+    paste(stage_levels, collapse = " < "),
+    "Raw p-values were adjusted using Holm's method across the three genotypes separately within each growth condition.",
+    "A positive estimate indicates an overall increase across the ordered developmental stages; individual successive stages are not required to increase monotonically."
+  )
+)
+
+write_workbook(
+  list(
+    README = table_s6_readme,
+    Linear_trends = table_s6_linear_trends
+  ),
+  file.path(table_dir, "TableS6_composite_BNI_stage_linear_trends.xlsx")
+)
+```
+
+
+### 12.7 Supplementary Table S7: composite-index method sensitivity
+
+```{r table-s7}
+table_s7_readme <- tibble(
+  item = c(
+    "Title",
+    "Purpose",
+    "Calculation methods",
+    "Response scale",
+    "Models",
+    "Genotype comparisons"
+  ),
+  description = c(
+    "Supplementary Table S7. Sensitivity analysis of genotype comparisons for composite BNI indices calculated using alternative methods.",
+    "The analysis assessed whether conclusions regarding genotype differences were retained when alternative composite-index calculation methods were used.",
+    "The methods comprised the fixed-order radar area, permutation-mean radar index, arithmetic mean and biological-dimension index.",
+    "Statistical models were fitted to the original score produced by each calculation method. The z-standardisation shown in Supplementary Fig. S5 was used only for visual comparison among methods with different numerical ranges.",
+    "A separate Gaussian model containing growth condition, developmental stage, genotype and their interactions was fitted for each calculation method. Equal-variance and varIdent GLS models were compared using REML AIC.",
+    "Genotypes were compared separately within each growth condition and developmental stage using Tukey-adjusted estimated marginal means. Different compact-letter display groups indicate statistically significant differences at p < 0.05."
+  )
+)
+
+table_s7_pairwise <- method_pairwise |> arrange(method, condition, stage, contrast)
+table_s7_model_selection <- method_model_selection |> arrange(method)
+write_workbook(
+  list(
+    README = table_s7_readme,
+    Descriptive_CLD = method_descriptive,
+    Pairwise_genotype = table_s7_pairwise,
+    Model_selection = table_s7_model_selection
+  ),
+  file.path(table_dir, "TableS7_composite_method_sensitivity.xlsx")
+)
+```
+
+
+## 13. Output summary
+
+```{r output-summary}
+cat(
+  "Figures:\n",
+  figure_dir,
+  "\n\nTables and source data:\n",
+  table_dir,
+  "\n\nShared composite BNI file:\n",
+  INPUT$composite_bni,
+  "\n"
+)
+```
+
+## 14. Session information
+
+```{r session-info}
+sessionInfo()
+```

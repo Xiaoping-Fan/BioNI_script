@@ -1,0 +1,161 @@
+---
+title: "Root exudate metabolite content"
+subtitle: "Gaussian GLS analysis and metabolite-content line plots"
+author: "Xiaoping Fan"
+date: "`r Sys.Date()`"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    toc_depth: 3
+    number_sections: true
+    theme: flatly
+    code_folding: hide
+params:
+  ncol_facets: 5
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE, fig.width = 15, fig.height = 11, dpi = 150)
+```
+
+# Setup
+
+```{r libraries}
+library(here)
+source(here("R", "config.R"))
+source(here("R", "utils.R"))
+source(here("R", "metabolite_stats.R"))
+
+library(dplyr); library(tidyr); library(readr); library(ggplot2)
+library(stringr); library(tibble); library(purrr); library(ggh4x)
+library(nlme); library(emmeans); library(multcomp); library(car)
+
+paths <- get_paths("01_metabolite_content")
+NCOL_FACETS <- params$ncol_facets
+```
+
+# Load and align data
+
+```{r load-data}
+metabolite_matrix <- read_metabolite_matrix(INPUT$metabolites)
+compound_order <- colnames(metabolite_matrix)
+
+metadata <- read_csv(INPUT$metadata, show_col_types = FALSE) |>
+  mutate(across(where(is.character), str_trim)) |>
+  rename(SampleID = sampleID) |>
+  set_factor_levels() |>
+  filter(genotype %in% planted_genotypes)
+
+common_ids <- intersect(rownames(metabolite_matrix), metadata$SampleID)
+if (!length(common_ids)) stop("No sample IDs match between the metabolite matrix and metadata.")
+
+metabolite_matrix <- metabolite_matrix[common_ids, , drop = FALSE]
+metadata <- metadata |>
+  filter(SampleID %in% common_ids) |>
+  arrange(match(SampleID, common_ids))
+
+raw <- as.data.frame(metabolite_matrix) |>
+  rownames_to_column("SampleID") |>
+  pivot_longer(-SampleID, names_to = "tar", values_to = "value") |>
+  left_join(metadata, by = "SampleID") |>
+  filter(!is.na(condition), !is.na(genotype), !is.na(stage), !is.na(value)) |>
+  set_factor_levels() |>
+  mutate(tar = factor(tar, levels = compound_order))
+
+count(raw, condition, stage, genotype)
+```
+
+# Gaussian GLS analysis
+
+The same Gaussian–GLS framework used for the plant traits is applied to each metabolite. The full fixed-effects model is `condition × stage × genotype`. An equal-variance GLS model is compared with a `varIdent` model allowing residual variance to differ among condition–stage combinations. The heterogeneous-variance model is retained when its REML AIC is more than two units lower. Genotypes are compared within each condition and stage using Tukey-adjusted estimated marginal means. Metabolite contents remain on their original scale for both modelling and plotting.
+
+```{r run-models, results='hide'}
+results <- map(compound_order, ~ run_metabolite_model(raw, .x, paths$tables))
+names(results) <- compound_order
+
+cld_table <- imap_dfr(results, ~ mutate(.x$cld, tar = .y, .before = 1)) |>
+  mutate(tar = factor(tar, levels = compound_order)) |>
+  set_factor_levels()
+
+model_table <- results |> purrr::map("model") |> dplyr::bind_rows()
+
+diagnostic_table <- results |> purrr::map("diagnostics") |> dplyr::bind_rows()
+
+save_table(cld_table, paths$tables, "CLD_genotype_within_condition_stage")
+save_table(model_table, paths$tables, "model_selection_all_metabolites")
+save_table(diagnostic_table, paths$tables, "residual_diagnostics_all_metabolites")
+```
+
+# Plot data
+
+```{r plot-data}
+plot_df <- raw |>
+  group_by(tar, condition, stage, genotype) |>
+  summarise(mean = mean(value), sd = sd(value), n = n(), se = if_else(n > 1, sd / sqrt(n), NA_real_), .groups = "drop") |>
+  left_join(cld_table |> rename(.group = cld), by = c("tar", "condition", "stage", "genotype")) |>
+  set_factor_levels() |>
+  mutate(tar = factor(tar, levels = compound_order))
+
+facet_max <- plot_df |>
+  group_by(tar, condition) |>
+  summarise(facet_ymax = max(mean + replace_na(se, 0), na.rm = TRUE), .groups = "drop") |>
+  mutate(facet_ymax = if_else(!is.finite(facet_ymax) | facet_ymax <= 0, 1, facet_ymax), y_step = 0.1 * facet_ymax)
+
+stage_base <- plot_df |>
+  group_by(tar, condition, stage) |>
+  summarise(stage_ybase = max(mean + replace_na(se, 0), na.rm = TRUE), .groups = "drop") |>
+  mutate(stage_ybase = if_else(!is.finite(stage_ybase) | stage_ybase <= 0, 1, stage_ybase))
+
+label_df <- plot_df |>
+  filter(!is.na(.group)) |>
+  left_join(facet_max, by = c("tar", "condition")) |>
+  left_join(stage_base, by = c("tar", "condition", "stage")) |>
+  group_by(tar, condition, stage) |>
+  arrange(desc(mean), .by_group = TRUE) |>
+  mutate(rank_desc = row_number(), n_geno = n(), y_lab = stage_ybase + (n_geno - rank_desc) * y_step) |>
+  ungroup()
+
+save_table(plot_df, paths$tables, "source_data_mean_se_cld")
+```
+
+# Final plots
+
+The plotting layers and panel dimensions below are retained from the final optimized line-plot code. Only the statistical workflow and input path handling have changed.
+
+```{r plot-functions}
+make_lineplot <- function(condition_i) {
+  df_c <- filter(plot_df, condition == condition_i)
+  lab_c <- filter(label_df, condition == condition_i)
+
+  ggplot(df_c, aes(stage, mean, group = genotype, colour = genotype)) +
+    geom_line(linewidth = 0.25) +
+    geom_point(size = 0.9) +
+    geom_errorbar(aes(ymin = mean - se, ymax = mean + se), width = 0.15, linewidth = 0.20, na.rm = TRUE) +
+    geom_text(data = lab_c, aes(y = y_lab, label = .group, colour = genotype), size = 1.93, fontface = "plain", vjust = 0, show.legend = FALSE) +
+    ggh4x::facet_wrap2(~ tar, scales = "free_y", ncol = NCOL_FACETS, strip.position = "top", axes = "all", remove_labels = "all") +
+    ggh4x::force_panelsizes(rows = unit(2.7, "cm"), cols = unit(3.5, "cm")) +
+    scale_x_discrete(drop = FALSE, limits = stage_levels) +
+    scale_colour_manual(values = genotype_cols[planted_genotypes], drop = FALSE) +
+    scale_y_continuous(limits = c(0, NA), expand = expansion(mult = c(0, 0.10))) +
+    labs(x = NULL, y = "Compound content (μg per plant)", colour = "Genotype", title = condition_i) +
+    theme_bni(base_size = 7, x_angle = 25, legend_pos = "right")
+}
+```
+
+```{r final-plots, fig.width=11, fig.height=11}
+p_soil <- make_lineplot("Soil")
+p_hydroponics <- make_lineplot("Hydroponics")
+
+save_figure(p_soil, paths$figures, "FigS10_metabolite_content_Soil", width = 11, height = 11)
+save_figure(p_hydroponics, paths$figures, "FigS11_metabolite_content_Hydroponics", width = 11, height = 11)
+
+p_soil
+p_hydroponics
+```
+
+# Session information
+
+```{r session-info}
+sessionInfo()
+```

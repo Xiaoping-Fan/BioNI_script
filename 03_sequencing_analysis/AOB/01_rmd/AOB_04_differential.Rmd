@@ -1,0 +1,880 @@
+---
+title: "AOB -- ASV-level differential analysis"
+author: "Xiaoping Fan"
+date: "`r Sys.Date()`"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    toc_depth: 3
+    number_sections: true
+    theme: flatly
+    code_folding: hide
+    highlight: tango
+    df_print: paged
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set( echo = TRUE, message = TRUE, warning = FALSE, out.width = "100%")
+library(here)
+source(here::here("R", "config.R"))
+source(here::here("R", "utils.R"))
+
+library(tidyverse)
+library(limma)
+library(patchwork)
+
+paths <- get_paths("AOB", "04_differential")
+input_dir <- here::here("AOB", "00_input")
+qc_dir <- here::here("AOB", "03_analysis", "01_QC", "tables")
+contribution_tables <- here::here(
+  "AOB", "03_analysis", "02_contribution", "tables"
+)
+
+dir.create(paths$figures, recursive = TRUE, showWarnings = FALSE)
+dir.create(paths$tables, recursive = TRUE, showWarnings = FALSE)
+```
+
+# Overview
+
+ASV-level AOB responses in Roelfs BNI and Persia 44 are compared with Roelfs
+parent separately at each developmental stage. CLR-transformed Unplanted
+samples provide a date-matched soil baseline. Only Rhizosphere and Unplanted
+samples are retained before sample and ASV filtering.
+
+# Parameters and helper functions
+
+```{r parameters}
+STAGE_PLANTED <- c("Tillering", "Stem_elongation", "Booting", "Flowering")
+GENO_PLANTED <- c("Roelfs_parent", "Roelfs_BNI", "Persia_44")
+
+UNPLANTED_LABEL <- "Unplanted"
+RHIZOSPHERE_LABEL <- "Rhizosphere"
+
+MIN_READS <- 10000
+MIN_TOTAL_COUNT <- 5
+MIN_PREV_ANY <- 0.10
+PSEUDOCOUNT <- 0.5
+BASELINE_STAT <- "median"
+MIN_N_UNPLANTED_DATE <- 3
+MIN_N_PER_GROUP <- 3
+FDR_CUT <- 0.05
+
+CONTRAST_LEVELS <- c( "Roelfs_BNI - Roelfs_parent", "Persia_44 - Roelfs_parent")
+norm_ <- function(x) { gsub(" ", "_", trimws(as.character(x))) }
+clean_key <- function(x) { gsub("[^A-Za-z0-9]+", "_", x) }
+
+get_contrast_genotypes <- function(contrast) {
+  if (contrast == "Roelfs_BNI - Roelfs_parent") {
+    return(c("Roelfs_parent", "Roelfs_BNI"))
+  }
+
+  if (contrast == "Persia_44 - Roelfs_parent") {
+    return(c("Roelfs_parent", "Persia_44"))
+  }
+
+  stop("Unknown contrast: ", contrast)
+}
+
+absolute_axis_labels <- function(x) {
+  paste0(abs(round(x, 2)))
+}
+```
+
+# Data preparation and filtering
+
+```{r data-preparation}
+asv_raw <- read.csv(file.path(qc_dir, "06_asv_clean_final.csv"), check.names = FALSE)
+
+asv_df <- asv_raw |>
+  column_to_rownames("ASV_ID") |>
+  mutate(across(everything(), ~ as.numeric(as.character(.))))
+
+asv_df[is.na(asv_df)] <- 0
+asv_mat <- as.matrix(asv_df)
+
+tax_df <- read.csv(
+  file.path(qc_dir, "06_tax_clean_final.csv"),
+  check.names = FALSE
+) |>
+  column_to_rownames("ASV_ID")
+
+cluster_colour_key <- read.csv(
+  file.path(
+    contribution_tables,
+    "AOB_Cluster_colour_key.csv"
+  ),
+  check.names = FALSE
+)
+
+cluster_colours <- setNames(
+  cluster_colour_key$colour,
+  cluster_colour_key$Cluster
+)
+
+cluster_colours <- c(
+  cluster_colours,
+  "Other" = "grey85"
+)
+
+cluster_levels <- names(cluster_colours)
+
+meta <- read.csv(
+  file.path(input_dir, "metadata.csv"),
+  check.names = FALSE
+) |>
+  mutate(
+    sampleID = as.character(sampleID),
+    genotype = norm_(genotype),
+    stage = norm_(stage),
+    sampling_date = as.character(sampling_date),
+    replicate = as.character(replicate),
+    soil_compartment = case_when(
+      str_detect(tolower(soil_compartment), "extend") ~ "Rhizosphere-Extended",
+      str_detect(tolower(soil_compartment), "rhizo") ~ RHIZOSPHERE_LABEL,
+      TRUE ~ UNPLANTED_LABEL
+    ),
+    genotype = if_else(
+      soil_compartment == UNPLANTED_LABEL,
+      UNPLANTED_LABEL,
+      genotype
+    )
+  ) |>
+  filter(
+    soil_compartment %in% c(RHIZOSPHERE_LABEL, UNPLANTED_LABEL),
+    sampleID %in% colnames(asv_mat)
+  )
+
+asv_mat <- asv_mat[, meta$sampleID, drop = FALSE]
+stopifnot(all(colnames(asv_mat) == meta$sampleID))
+
+library_sizes <- colSums(asv_mat)
+low_depth <- library_sizes < MIN_READS
+
+if (any(low_depth)) {
+  message(
+    "Samples removed (< ", scales::comma(MIN_READS), " reads): ",
+    paste(names(library_sizes)[low_depth], collapse = ", ")
+  )
+
+  retained_samples <- names(library_sizes)[!low_depth]
+  asv_mat <- asv_mat[, retained_samples, drop = FALSE]
+
+  meta <- meta |>
+    filter(sampleID %in% retained_samples) |>
+    arrange(match(sampleID, retained_samples))
+}
+
+stopifnot(all(colnames(asv_mat) == meta$sampleID))
+message("Samples retained after depth filtering: ", ncol(asv_mat))
+
+meta <- meta |>
+  mutate(
+    genotype = factor(genotype, levels = c(GENO_PLANTED, UNPLANTED_LABEL)),
+    stage = factor(stage, levels = STAGE_PLANTED),
+    soil_compartment = factor(
+      soil_compartment,
+      levels = c(RHIZOSPHERE_LABEL, UNPLANTED_LABEL)
+    )
+  )
+
+write.csv( meta, file.path(paths$tables, "QC_metadata_used.csv"), row.names = FALSE)
+total_count <- rowSums(asv_mat)
+prevalence <- rowMeans(asv_mat > 0)
+retain_asv <- total_count >= MIN_TOTAL_COUNT & prevalence >= MIN_PREV_ANY
+
+asv_mat_filt <- asv_mat[retain_asv, , drop = FALSE]
+tax_filt <- tax_df[rownames(asv_mat_filt), , drop = FALSE]
+
+feature_filter_statistics <- tibble(
+  ASV_ID = rownames(asv_mat),
+  total_count,
+  prevalence,
+  retained = retain_asv
+)
+
+write.csv(
+  feature_filter_statistics,
+  file.path(paths$tables, "QC_feature_filter_statistics.csv"),
+  row.names = FALSE
+)
+
+message("ASVs before filtering: ", nrow(asv_mat))
+message("ASVs after filtering: ", nrow(asv_mat_filt))
+```
+
+# Date-matched delta-CLR
+
+```{r delta-clr}
+clr_transform <- function(matrix, pseudocount = PSEUDOCOUNT) {
+  log_matrix <- log(matrix + pseudocount)
+  sweep(log_matrix, 2, colMeans(log_matrix), FUN = "-")
+}
+
+build_baseline_by_date <- function(
+  clr_matrix,
+  metadata,
+  baseline_stat = BASELINE_STAT,
+  min_n = MIN_N_UNPLANTED_DATE
+) {
+  unplanted_metadata <- metadata |>
+    filter(
+      genotype == UNPLANTED_LABEL,
+      sampleID %in% colnames(clr_matrix)
+    )
+
+  baseline_counts <- unplanted_metadata |>
+    dplyr::count(sampling_date, name = "n_unplanted") |>
+    arrange(sampling_date)
+
+  retained_dates <- baseline_counts |>
+    filter(n_unplanted >= min_n) |>
+    pull(sampling_date)
+
+  if (length(retained_dates) == 0) {
+    stop("No sampling_date has at least ", min_n, " Unplanted replicates.")
+  }
+
+  baseline_matrix <- matrix(
+    NA_real_,
+    nrow = nrow(clr_matrix),
+    ncol = length(retained_dates),
+    dimnames = list(rownames(clr_matrix), sort(unique(retained_dates)))
+  )
+
+  for (sampling_date_i in colnames(baseline_matrix)) {
+    sample_ids <- unplanted_metadata$sampleID[
+      unplanted_metadata$sampling_date == sampling_date_i
+    ]
+    values <- clr_matrix[, sample_ids, drop = FALSE]
+
+    baseline_matrix[, sampling_date_i] <- if (baseline_stat == "mean") {
+      rowMeans(values)
+    } else {
+      matrixStats::rowMedians(values)
+    }
+  }
+
+  list(
+    baseline_matrix = baseline_matrix,
+    baseline_counts = baseline_counts
+  )
+}
+
+clr_mat <- clr_transform(asv_mat_filt)
+baseline_results <- build_baseline_by_date(clr_mat, meta)
+baseline_mat <- baseline_results$baseline_matrix
+
+write.csv(
+  baseline_results$baseline_counts,
+  file.path(paths$tables, "QC_unplanted_baseline_counts.csv"),
+  row.names = FALSE
+)
+
+valid_dates <- colnames(baseline_mat)
+
+rhizosphere_metadata <- meta |>
+  filter(
+    soil_compartment == RHIZOSPHERE_LABEL,
+    genotype %in% GENO_PLANTED,
+    !is.na(stage),
+    sampleID %in% colnames(clr_mat),
+    sampling_date %in% valid_dates
+  )
+
+all_rhizosphere_metadata <- meta |>
+  filter(
+    soil_compartment == RHIZOSPHERE_LABEL,
+    genotype %in% GENO_PLANTED,
+    sampleID %in% colnames(clr_mat)
+  )
+
+dropped_samples <- anti_join(
+  all_rhizosphere_metadata,
+  rhizosphere_metadata,
+  by = "sampleID"
+) |>
+  dplyr::count(stage, genotype, sampling_date, name = "n_dropped")
+
+if (nrow(dropped_samples) > 0) {
+  write.csv(
+    dropped_samples,
+    file.path(paths$tables, "QC_dropped_rhizosphere_samples.csv"),
+    row.names = FALSE
+  )
+}
+
+rhizosphere_ids <- rhizosphere_metadata$sampleID
+baseline_date_index <- match(
+  rhizosphere_metadata$sampling_date,
+  colnames(baseline_mat)
+)
+
+rhizosphere_delta <- clr_mat[, rhizosphere_ids, drop = FALSE] -
+  baseline_mat[, baseline_date_index, drop = FALSE]
+```
+
+# ASV-level limma contrasts
+
+```{r limma-analysis}
+fit_limma_model <- function(expression_matrix, metadata) {
+  design <- model.matrix(~ 0 + genotype, data = metadata)
+  colnames(design) <- gsub("^genotype", "line", colnames(design))
+
+  fit <- limma::lmFit(expression_matrix, design) |>
+    limma::eBayes()
+
+  list(fit = fit, design = design)
+}
+
+extract_limma_table <- function(fit, coefficient) {
+  limma::topTable(
+    fit,
+    coef = coefficient,
+    number = Inf,
+    sort.by = "none",
+    adjust.method = "BH"
+  ) |>
+    rownames_to_column("ASV_ID") |>
+    transmute(ASV_ID, logFC, AveExpr, t, P.Value, adj.P.Val, B)
+}
+
+contrast_results <- list()
+skipped_cells <- list()
+
+for (stage_i in STAGE_PLANTED) {
+  stage_metadata <- rhizosphere_metadata |>
+    filter(stage == stage_i)
+
+  if (nrow(stage_metadata) == 0) {
+    next
+  }
+
+  eligible_genotypes <- stage_metadata |>
+    dplyr::count(genotype) |>
+    filter(n >= MIN_N_PER_GROUP) |>
+    pull(genotype) |>
+    as.character()
+
+  if (length(eligible_genotypes) < 2) {
+    skipped_cells[[length(skipped_cells) + 1]] <- tibble(
+      stage = stage_i,
+      reason = "Fewer than two genotypes had sufficient replication"
+    )
+    next
+  }
+
+  model_metadata <- stage_metadata |>
+    filter(as.character(genotype) %in% eligible_genotypes)
+
+  expression_matrix <- rhizosphere_delta[
+    ,
+    model_metadata$sampleID,
+    drop = FALSE
+  ]
+
+  model_results <- fit_limma_model(expression_matrix, model_metadata)
+  fit <- model_results$fit
+  design <- model_results$design
+
+  if (all(c("Roelfs_parent", "Roelfs_BNI") %in% eligible_genotypes)) {
+    contrast_matrix <- limma::makeContrasts(
+      BNI_minus_parent = lineRoelfs_BNI - lineRoelfs_parent,
+      levels = design
+    )
+
+    contrast_fit <- limma::contrasts.fit(fit, contrast_matrix) |>
+      limma::eBayes()
+
+    contrast_results[[length(contrast_results) + 1]] <-
+      extract_limma_table(contrast_fit, "BNI_minus_parent") |>
+      mutate(
+        compartment = RHIZOSPHERE_LABEL,
+        contrast = "Roelfs_BNI - Roelfs_parent",
+        reference_genotype = "Roelfs_parent",
+        high_BNI_genotype = "Roelfs_BNI",
+        stage = stage_i,
+        n_reference = sum(
+          as.character(model_metadata$genotype) == "Roelfs_parent"
+        ),
+        n_high_BNI = sum(
+          as.character(model_metadata$genotype) == "Roelfs_BNI"
+        )
+      )
+  }
+
+  if (all(c("Roelfs_parent", "Persia_44") %in% eligible_genotypes)) {
+    contrast_matrix <- limma::makeContrasts(
+      Persia_minus_parent = linePersia_44 - lineRoelfs_parent,
+      levels = design
+    )
+
+    contrast_fit <- limma::contrasts.fit(fit, contrast_matrix) |>
+      limma::eBayes()
+
+    contrast_results[[length(contrast_results) + 1]] <-
+      extract_limma_table(contrast_fit, "Persia_minus_parent") |>
+      mutate(
+        compartment = RHIZOSPHERE_LABEL,
+        contrast = "Persia_44 - Roelfs_parent",
+        reference_genotype = "Roelfs_parent",
+        high_BNI_genotype = "Persia_44",
+        stage = stage_i,
+        n_reference = sum(
+          as.character(model_metadata$genotype) == "Roelfs_parent"
+        ),
+        n_high_BNI = sum(
+          as.character(model_metadata$genotype) == "Persia_44"
+        )
+      )
+  }
+}
+
+asv_contrast_results <- bind_rows(contrast_results)
+
+if (nrow(asv_contrast_results) == 0) {
+  stop("No ASV-level genotype contrast could be fitted.")
+}
+
+if (length(skipped_cells) > 0) {
+  write.csv(
+    bind_rows(skipped_cells),
+    file.path(paths$tables, "QC_skipped_stage_cells.csv"),
+    row.names = FALSE
+  )
+}
+```
+
+# Supplementary tables and ASV summary
+
+```{r result-tables}
+taxonomy_lookup <- tax_filt |>
+  as.data.frame() |>
+  rownames_to_column("ASV_ID") |>
+  transmute(
+    ASV_ID,
+    Cluster = normalize_taxon(Cluster),
+    L2 = normalize_taxon(L2)
+  )
+
+supplementary_table_s21 <- asv_contrast_results |>
+  left_join(taxonomy_lookup, by = "ASV_ID") |>
+  mutate(
+    significant = !is.na(adj.P.Val) & adj.P.Val <= FDR_CUT,
+    response = case_when(
+      significant & logFC > 0 ~ "Increased",
+      significant & logFC < 0 ~ "Decreased",
+      significant & logFC == 0 ~ "Significant, logFC = 0",
+      TRUE ~ "Not significant"
+    ),
+    stage = factor(stage, levels = STAGE_PLANTED)
+  ) |>
+  arrange(contrast, stage, adj.P.Val, desc(abs(logFC)), ASV_ID) |>
+  mutate(stage = as.character(stage)) |>
+  select(
+    compartment, contrast, reference_genotype, high_BNI_genotype,
+    stage, n_reference, n_high_BNI, ASV_ID, Cluster, L2,
+    logFC, AveExpr, t, P.Value, adj.P.Val, B, significant, response
+  )
+
+write.csv(
+  supplementary_table_s21,
+  file.path(
+    paths$tables,
+    "Supplementary_Table_S21_AOB_ASV_logFC_analysis.csv"
+  ),
+  row.names = FALSE
+)
+
+asv_direction_summary <- supplementary_table_s21 |>
+  group_by(compartment, contrast, stage) |>
+  summarise(
+    n_tested_ASVs = n(),
+    n_significant_ASVs = sum(significant, na.rm = TRUE),
+    n_increased_ASVs = sum(significant & logFC > 0, na.rm = TRUE),
+    n_decreased_ASVs = sum(significant & logFC < 0, na.rm = TRUE),
+    n_significant_zero_logFC = sum(significant & logFC == 0, na.rm = TRUE),
+    n_not_significant_ASVs = sum(!significant, na.rm = TRUE),
+    .groups = "drop"
+  ) |>
+  mutate(stage = factor(stage, levels = STAGE_PLANTED)) |>
+  arrange(contrast, stage) |>
+  mutate(stage = as.character(stage))
+
+write.csv(
+  asv_direction_summary,
+  file.path(paths$tables, "AOB_ASV_increased_decreased_summary.csv"),
+  row.names = FALSE
+)
+```
+
+# Relative abundance of significant ASVs
+
+```{r relative-abundance}
+planted_metadata <- meta |>
+  filter(
+    soil_compartment == RHIZOSPHERE_LABEL,
+    genotype %in% GENO_PLANTED,
+    !is.na(stage),
+    sampleID %in% colnames(asv_mat_filt)
+  )
+
+planted_counts <- asv_mat_filt[
+  ,
+  planted_metadata$sampleID,
+  drop = FALSE
+]
+
+relative_abundance_matrix <- sweep(
+  planted_counts,
+  2,
+  colSums(planted_counts),
+  FUN = "/"
+)
+relative_abundance_matrix[!is.finite(relative_abundance_matrix)] <- 0
+
+mean_relative_abundance <- relative_abundance_matrix |>
+  as.data.frame() |>
+  rownames_to_column("ASV_ID") |>
+  pivot_longer(
+    -ASV_ID,
+    names_to = "sampleID",
+    values_to = "relative_abundance"
+  ) |>
+  left_join(
+    planted_metadata |>
+      select(sampleID, stage, genotype),
+    by = "sampleID"
+  ) |>
+  group_by(ASV_ID, stage, genotype) |>
+  summarise(
+    mean_relative_abundance = mean(relative_abundance, na.rm = TRUE),
+    .groups = "drop"
+  ) |>
+  mutate(
+    stage = as.character(stage),
+    genotype = as.character(genotype)
+  )
+
+build_relative_abundance_segments <- function(contrast_data, contrast) {
+  plotted_genotypes <- get_contrast_genotypes(contrast)
+
+  significant_asvs <- contrast_data |>
+    filter(significant) |>
+    transmute(
+      ASV_ID,
+      stage = as.character(stage),
+      direction = if_else(logFC > 0, "Increased", "Decreased")
+    )
+
+  if (nrow(significant_asvs) == 0) {
+    return(tibble(
+      compartment = character(),
+      contrast = character(),
+      stage = character(),
+      genotype = character(),
+      direction = character(),
+      Cluster = character(),
+      n_significant_ASVs = integer(),
+      sum_mean_relative_abundance = numeric(),
+      total_mean_relative_abundance = numeric(),
+      relative_abundance_percent = numeric(),
+      signed_relative_abundance_percent = numeric()
+    ))
+  }
+
+  total_relative_abundance <- mean_relative_abundance |>
+    filter(genotype %in% plotted_genotypes) |>
+    group_by(stage, genotype) |>
+    summarise(
+      total_mean_relative_abundance = sum(
+        mean_relative_abundance,
+        na.rm = TRUE
+      ),
+      .groups = "drop"
+    )
+
+  mean_relative_abundance |>
+    filter(
+      genotype %in% plotted_genotypes,
+      ASV_ID %in% significant_asvs$ASV_ID
+    ) |>
+    inner_join(significant_asvs, by = c("ASV_ID", "stage")) |>
+    left_join(
+      taxonomy_lookup |>
+        select(ASV_ID, Cluster),
+      by = "ASV_ID"
+    ) |>
+    mutate(Cluster = normalize_taxon(Cluster)) |>
+    group_by(stage, genotype, direction, Cluster) |>
+    summarise(
+      n_significant_ASVs = n_distinct(ASV_ID),
+      sum_mean_relative_abundance = sum(
+        mean_relative_abundance,
+        na.rm = TRUE
+      ),
+      .groups = "drop"
+    ) |>
+    left_join(total_relative_abundance, by = c("stage", "genotype")) |>
+    mutate(
+      relative_abundance_percent =
+        sum_mean_relative_abundance / total_mean_relative_abundance * 100,
+      signed_relative_abundance_percent = if_else(
+        direction == "Increased",
+        relative_abundance_percent,
+        -relative_abundance_percent
+      ),
+      compartment = RHIZOSPHERE_LABEL,
+      contrast = contrast
+    ) |>
+    select(
+      compartment, contrast, stage, genotype, direction, Cluster,
+      n_significant_ASVs, sum_mean_relative_abundance,
+      total_mean_relative_abundance, relative_abundance_percent,
+      signed_relative_abundance_percent
+    )
+}
+
+relative_abundance_segments <- map_dfr(
+  CONTRAST_LEVELS,
+  function(contrast_i) {
+    contrast_data <- supplementary_table_s21 |>
+      filter(contrast == contrast_i)
+
+    build_relative_abundance_segments(contrast_data, contrast_i)
+  }
+)
+
+supplementary_table_s22 <- relative_abundance_segments |>
+  mutate(
+    stage = factor(stage, levels = STAGE_PLANTED),
+    direction = factor(direction, levels = c("Increased", "Decreased"))
+  ) |>
+  arrange(contrast, stage, genotype, direction, Cluster) |>
+  mutate(
+    stage = as.character(stage),
+    direction = as.character(direction)
+  )
+
+write.csv(
+  supplementary_table_s22,
+  file.path(
+    paths$tables,
+    "Supplementary_Table_S22_AOB_significant_ASV_relative_abundance.csv"
+  ),
+  row.names = FALSE
+)
+```
+
+# Plotting
+
+```{r plotting-functions}
+make_volcano_panel <- function(contrast_data, count_data) {
+  plot_data <- contrast_data |>
+    mutate(
+      stage = factor(stage, levels = STAGE_PLANTED),
+      Cluster = if_else(
+        Cluster %in% cluster_levels,
+        Cluster,
+        "Other"
+      ),
+      Cluster = factor(
+        Cluster,
+        levels = cluster_levels
+      ),
+      neglog10FDR = -log10(pmax(adj.P.Val, 1e-300))
+    )
+
+  ggplot(plot_data, aes(logFC, neglog10FDR)) +
+    geom_hline(yintercept = -log10(FDR_CUT), linetype = "dashed", 
+               linewidth = 0.2, colour = "grey50" ) +
+    geom_vline(xintercept = 0, linetype = "dashed", linewidth = 0.2, colour = "grey50" ) +
+    geom_text(data = count_data,
+      aes(x = -Inf, y = Inf, label = paste0("▼ ", n_decreased_ASVs)),
+      inherit.aes = FALSE, hjust = -0.1, vjust = 1.4, size = 2.3, colour = "#2166ac") +
+    geom_text(data = count_data,
+              aes(x = Inf, y = Inf, label = paste0("▲ ", n_increased_ASVs)),
+      inherit.aes = FALSE, hjust = 1.1, vjust = 1.4, size = 2.3, colour = "#d6604d") +
+    geom_point(aes(colour = Cluster), size = 1.6, alpha = 0.35, stroke = 0.25) +
+    ggh4x::facet_grid2( ~ stage, drop = FALSE, axes = "all", remove_labels = "all") +
+    scale_x_continuous(expand = expansion(mult = 0.15)) +
+    scale_y_continuous(expand = expansion(mult = 0.15)) +
+    scale_colour_manual(
+      values = cluster_colours,
+      breaks = cluster_levels,
+      drop = TRUE,
+      name = "Cluster"
+    ) +
+    labs(
+      x = "Difference in delta-CLR",
+      y = expression(-log[10] * "(FDR-adjusted " * italic(p) * ")")
+    ) +
+    theme_microbiome(x_angle = 0) +
+    theme(
+      axis.text.x = element_text(size = 5.5),
+      strip.background = element_rect(fill = "grey92"),
+      strip.text = element_text(face = "plain", size = 9),
+      legend.key.size = grid::unit(0.35, "cm"),
+      legend.text = element_text(size = 7),
+      legend.position = "right"
+    )
+}
+
+make_relative_abundance_panel <- function(segment_data, contrast) {
+  plotted_genotypes <- get_contrast_genotypes(contrast)
+
+  panel_skeleton <- expand_grid(
+    stage = STAGE_PLANTED,
+    genotype = plotted_genotypes
+  ) |>
+    mutate(
+      stage = factor(stage, levels = STAGE_PLANTED),
+      genotype = factor(genotype, levels = plotted_genotypes)
+    )
+
+  plot_data <- segment_data |>
+    mutate(
+      stage = factor(stage, levels = STAGE_PLANTED),
+      genotype = factor(genotype, levels = plotted_genotypes),
+      direction = factor(direction, levels = c("Increased", "Decreased")),
+      Cluster = if_else(
+        Cluster %in% cluster_levels,
+        Cluster,
+        "Other"
+      ),
+      Cluster = factor(
+        Cluster,
+        levels = cluster_levels
+      )
+    )
+
+  if (nrow(plot_data) == 0) {
+    y_max <- 1
+  } else {
+    stack_totals <- plot_data |>
+      group_by(stage, genotype, direction) |>
+      summarise(
+        stacked_signed_abundance = sum(
+          signed_relative_abundance_percent,
+          na.rm = TRUE
+        ),
+        .groups = "drop"
+      )
+
+    y_max <- max(abs(stack_totals$stacked_signed_abundance), na.rm = TRUE) * 1.1
+
+    if (!is.finite(y_max) || y_max == 0) {
+      y_max <- 1
+    }
+
+    if (any(abs(stack_totals$stacked_signed_abundance) > y_max)) {
+      stop("The calculated y-axis range does not contain all stacked bars.")
+    }
+  }
+
+  ggplot(plot_data, aes(genotype, signed_relative_abundance_percent, fill = Cluster)) +
+    geom_col(width = 0.6, colour = "white", linewidth = 0.2) +
+    geom_blank(data = panel_skeleton, aes(genotype, 0), inherit.aes = FALSE) +
+    geom_hline(yintercept = 0, linewidth = 0.2, colour = "grey40") +
+    ggh4x::facet_grid2(~ stage, drop = FALSE, axes = "all", remove_labels = "all") +
+    scale_fill_manual(
+      values = cluster_colours,
+      breaks = cluster_levels,
+      drop = TRUE,
+      name = "Cluster"
+    ) +
+    scale_y_continuous( labels = absolute_axis_labels, expand = expansion(mult = c(0.1, 0.1))) +
+    annotate("text", x = -Inf, y = y_max * 0.92, label = "▲ up", 
+             hjust = -0.2, size = 2.3, colour = "#d6604d" ) +
+    annotate("text", x = -Inf, y = -y_max * 0.92, label = "▼ down", 
+             hjust = -0.2, size = 2.3, colour = "#2166ac" ) +
+    coord_cartesian(ylim = c(-y_max, y_max), clip = "off") +
+    labs(x = NULL, y = "Relative abundance of significant ASVs (%)") +
+    theme_microbiome(x_angle = 25) +
+    theme(
+      strip.text = element_text(face = "plain", size = 9),
+      strip.background = element_rect(fill = "grey92"),
+      legend.position = "right",
+      legend.key.size = grid::unit(0.3, "cm"),
+      legend.text = element_text(size = 6),
+      legend.title = element_text(size = 7, face = "plain")
+    )
+}
+```
+
+```{r combined-figures, fig.width=11, fig.height=5}
+for (contrast_i in CONTRAST_LEVELS) {
+  volcano_data <- supplementary_table_s21 |>
+    filter(contrast == contrast_i) |>
+    mutate(stage = factor(stage, levels = STAGE_PLANTED))
+
+  count_data <- asv_direction_summary |>
+    filter(contrast == contrast_i) |>
+    mutate(stage = factor(stage, levels = STAGE_PLANTED))
+
+  segment_data <- supplementary_table_s22 |> filter(contrast == contrast_i)
+
+  volcano_panel <- make_volcano_panel(volcano_data, count_data) +
+    labs( title = paste0("Volcano (all) | ", RHIZOSPHERE_LABEL, " | ", contrast_i)) +
+    ggh4x::force_panelsizes( rows = grid::unit(3.5, "cm"), cols = grid::unit(3.5, "cm"))
+
+  relative_abundance_panel <- make_relative_abundance_panel(segment_data, contrast_i) +
+    ggh4x::force_panelsizes( rows = grid::unit(3.5, "cm"), cols = grid::unit(3.5, "cm"))
+
+  combined_figure <- volcano_panel / relative_abundance_panel +
+    plot_layout(guides = "collect") &
+    theme(
+      legend.position = "right",
+      legend.key.size = grid::unit(0.4, "cm"),
+      legend.spacing.y = grid::unit(0.1, "cm")
+    )
+
+  figure_name <- paste0( "AOB_ASV_volcano_relative_abundance_", clean_key(contrast_i))
+  save_figure( combined_figure, paths$figures, figure_name, width = 11, height = 5 )
+  print(combined_figure)
+}
+```
+
+
+# Mean delta-CLR profiles for dissimilarity analysis
+
+```{r export-mean-delta-clr-profiles}
+mean_delta_clr_profiles <- rhizosphere_delta |>
+  as.data.frame() |>
+  rownames_to_column("ASV_ID") |>
+  pivot_longer(
+    -ASV_ID,
+    names_to = "sampleID",
+    values_to = "delta_CLR"
+  ) |>
+  left_join(
+    rhizosphere_metadata |>
+      select(sampleID, genotype, stage),
+    by = "sampleID"
+  ) |>
+  group_by(ASV_ID, genotype, stage) |>
+  summarise(
+    n_replicates = n_distinct(sampleID),
+    mean_delta_CLR = mean(delta_CLR, na.rm = TRUE),
+    .groups = "drop"
+  ) |>
+  mutate(
+    genotype = as.character(genotype),
+    stage = as.character(stage)
+  )
+
+write.csv(
+  mean_delta_clr_profiles,
+  file.path(
+    paths$tables,
+    "AOB_mean_delta_CLR_profiles.csv"
+  ),
+  row.names = FALSE
+)
+```
+
+# Session information
+
+```{r session-information}
+sessionInfo()
+```

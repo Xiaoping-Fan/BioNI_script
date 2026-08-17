@@ -1,0 +1,377 @@
+---
+title: "Random Forest regression of BNI index"
+author: "Xiaoping Fan"
+date: "`r Sys.Date()`"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    toc_depth: 3
+    number_sections: true
+    theme: flatly
+    code_folding: hide
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE, dpi = 300)
+```
+
+# Setup
+
+```{r libraries}
+library(here)
+source(here("R", "config.R"))
+source(here("R", "utils.R"))
+
+library(dplyr); library(tidyr); library(readr); library(stringr); library(tibble)
+library(purrr); library(ggplot2); library(ggh4x); library(ranger); library(rsample)
+
+paths <- get_paths("03_random_forest")
+```
+
+# Settings
+
+```{r settings}
+# Response column
+BNI_COL         <- "BNI_index"
+
+# Minimum sample size to attempt a group-level RF
+MIN_N_SAMPLES   <- 3
+
+# Unified CV scheme for all groups
+SEED          <- 500
+N_TREES       <- 2000
+MTRY_FRAC     <- 0.2
+MIN_NODE      <- 5
+
+# Cross-validation settings
+N_FOLDS         <- 5
+N_REPEATS       <- 30
+
+TOP_K_PER_GROUP <- 30
+TOP_N_BUBBLE    <- 30
+TOP_N_BAR       <- 30
+TRUNCATE_NEG    <- FALSE
+
+model_specification <- tibble(
+  response = BNI_COL,
+  trees = N_TREES,
+  mtry_fraction = MTRY_FRAC,
+  base_min_node_size = MIN_NODE,
+  effective_min_node_rule = "max(base minimum, round(0.4 × n))",
+  cv_folds = N_FOLDS,
+  cv_repeats = N_REPEATS,
+  seed = SEED,
+  importance = "unscaled permutation importance"
+)
+save_table(model_specification, paths$tables, "RF_model_specification")
+```
+
+# Load data
+
+```{r load-data}
+raw_df <- readr::read_csv(INPUT$rf, show_col_types = FALSE) |>
+  dplyr::mutate(across(where(is.character), stringr::str_trim))
+
+names(raw_df) <- clean_compound_names(names(raw_df))
+if (anyDuplicated(names(raw_df))) stop("Column names are duplicated after removing the norm_ prefix.")
+
+meta_cols <- c("condition", "genotype", "stage", "pot_id", "rep", BNI_COL)
+missing_meta <- setdiff(meta_cols, names(raw_df))
+if (length(missing_meta) > 0) {
+  stop("Missing required columns: ", paste(missing_meta, collapse = ", "))
+}
+
+compound_cols <- setdiff(names(raw_df), meta_cols)
+if (length(compound_cols) == 0) {
+  stop("No compound columns found.")
+}
+
+condition_levels_use <- intersect(condition_levels, unique(raw_df$condition))
+stage_levels_use     <- intersect(stage_levels, unique(raw_df$stage))
+genotype_levels_use  <- intersect(genotype_levels, unique(raw_df$genotype))
+
+df <- raw_df |>
+  dplyr::mutate(condition = factor(condition, levels = condition_levels_use),
+                stage     = factor(stage,     levels = stage_levels_use),
+                genotype  = factor(genotype,  levels = genotype_levels_use))
+
+all_na_rows <- raw_df |>
+  dplyr::mutate(all_compounds_na = if_all(dplyr::all_of(compound_cols), is.na)) |>
+  dplyr::filter(all_compounds_na)
+
+df <- df |>
+  dplyr::filter(!if_all(dplyr::all_of(compound_cols), is.na))
+
+group_count_raw <- raw_df |>
+  dplyr::count(condition, stage, genotype, name = "n_raw")
+
+group_count_model <- df |>
+  dplyr::count(condition, stage, genotype, name = "n_model")
+
+group_count_compare <- dplyr::full_join(group_count_raw, group_count_model,
+  by = c("condition", "stage", "genotype")) |>
+  dplyr::mutate(n_raw = dplyr::coalesce(n_raw, 0L), n_model = dplyr::coalesce(n_model, 0L),
+                n_removed = n_raw - n_model) |>
+  dplyr::arrange(condition, stage, genotype)
+
+save_table(group_count_compare, paths$tables, "metadata_group_counts_raw_vs_model")
+if (nrow(all_na_rows) > 0)
+  save_table(all_na_rows |> dplyr::select(condition, stage, genotype, pot_id, rep, all_of(BNI_COL)),
+             paths$tables, "metadata_rows_all_compounds_NA")
+
+cat("Compounds:", length(compound_cols), "\n")
+cat("Samples in raw_df:", nrow(raw_df), "\n")
+cat("Samples in model input df:", nrow(df), "\n")
+cat("Rows removed because all compounds are NA:", nrow(raw_df) - nrow(df), "\n")
+
+print(df |>
+  dplyr::count(condition, stage, name = "n_samples") |>
+  tidyr::pivot_wider(names_from = stage, values_from = n_samples, values_fill = 0))
+
+group_keys <- tidyr::expand_grid(condition = condition_levels_use, stage = stage_levels_use)
+save_table(group_keys, paths$tables, "group_keys")
+```
+
+# Helper functions
+
+```{r helpers}
+source(here("R", "rf_helpers.R"))
+```
+
+# Stage-specific Random Forest models
+
+```{r run-models, results='hide'}
+drop_log <- list()
+perf_A   <- list()
+imp_A    <- list()
+cv_A     <- list()
+
+for (i in seq_len(nrow(group_keys))) {
+  cond_i  <- as.character(group_keys$condition[i])
+  stage_i <- as.character(group_keys$stage[i])
+  grp_tag <- paste0(cond_i, "__", stringr::str_replace_all(stage_i, "\\s+", "_"))
+  message("Part A: ", grp_tag)
+
+  df_g <- dplyr::filter(df, condition == cond_i, stage == stage_i)
+
+  if (nrow(df_g) < MIN_N_SAMPLES) {
+    drop_log[[grp_tag]] <- tibble::tibble(part="A", unit=grp_tag, reason="n_below_min", n_rows=nrow(df_g))
+    next
+  }
+
+  prep <- prepare_model_df(df_g, BNI_COL, compound_cols)
+  if (is.null(prep$df)) {
+    drop_log[[grp_tag]] <- tibble::tibble(part="A", unit=grp_tag, reason=prep$drop_reason, n_rows=nrow(df_g))
+    next
+  }
+  dat <- prep$df
+
+  cv <- tryCatch(
+    rf_cv_metrics(dat, BNI_COL, SEED, N_TREES, MTRY_FRAC, MIN_NODE, N_FOLDS, N_REPEATS),
+    error = function(e) {
+      drop_log[[grp_tag]] <<- tibble::tibble(part="A", unit=grp_tag,
+        reason=paste0("cv_error: ",conditionMessage(e)), n_rows=nrow(dat), n_features=ncol(dat)-1)
+      NULL
+    }
+  )
+  if (is.null(cv)) next
+
+  fit_res <- tryCatch(
+    rf_fit_importance(dat, BNI_COL, SEED, N_TREES, cv$mtry, MIN_NODE),
+    error = function(e) {
+      drop_log[[grp_tag]] <<- tibble::tibble(part="A", unit=grp_tag,
+        reason=paste0("fit_importance_error: ",conditionMessage(e)), n_rows=nrow(dat), n_features=ncol(dat)-1)
+      NULL
+    }
+  )
+  if (is.null(fit_res)) next
+
+  cv_A[[grp_tag]] <- dplyr::mutate(cv$metrics, part="A", unit=grp_tag, condition=cond_i, stage=stage_i)
+
+  perf_A[[grp_tag]] <- cv$summary |>
+    dplyr::mutate(part="A", unit=grp_tag, condition=cond_i, stage=stage_i,
+                  n_samples=nrow(dat), n_features=ncol(dat)-1, mtry=cv$mtry,
+                  cv_scheme=paste0(N_REPEATS,"x",N_FOLDS,"-fold pooled-OOF")) |>
+    dplyr::bind_cols(fit_res$oob)
+
+  imp_A[[grp_tag]] <- dplyr::mutate(fit_res$importance, part="A", unit=grp_tag,
+    condition=cond_i, stage=stage_i, n_samples=nrow(dat))
+}
+
+perf_A_df <- dplyr::bind_rows(perf_A) |> dplyr::arrange(condition, stage)
+imp_A_df  <- dplyr::bind_rows(imp_A)  |> dplyr::arrange(condition, stage, dplyr::desc(importance_perm))
+cv_A_df   <- dplyr::bind_rows(cv_A)   |> dplyr::arrange(condition, stage, repeat_id)
+
+save_table(perf_A_df, paths$tables, "A_RF_performance_by_group")
+save_table(imp_A_df,  paths$tables, "A_RF_importance_by_group")
+if (nrow(cv_A_df) > 0) save_table(cv_A_df, paths$tables, "A_RF_cv_repeat_metrics_by_group")
+if (length(drop_log) > 0)
+  save_table(dplyr::bind_rows(drop_log) |> dplyr::arrange(part,unit), paths$tables, "RF_drop_log")
+
+# Candidate summary: how consistently does each compound appear in the
+# top-K across condition x stage groups? High n_units_in_topK = stable signal.
+if (nrow(imp_A_df) > 0) {
+  cand_A_df <- imp_A_df |>
+    dplyr::group_by(unit) |>
+    dplyr::slice_max(importance_perm, n=TOP_K_PER_GROUP, with_ties=FALSE) |>
+    dplyr::ungroup() |>
+    dplyr::group_by(feature) |>
+    dplyr::summarise(n_units_in_topK=dplyr::n_distinct(unit),
+                     mean_importance=mean(importance_perm, na.rm=TRUE),
+                     median_importance=median(importance_perm, na.rm=TRUE),
+                     .groups="drop") |>
+    dplyr::arrange(dplyr::desc(n_units_in_topK), dplyr::desc(mean_importance))
+  save_table(cand_A_df, paths$tables, "A_RF_candidates_across_groups")
+}
+```
+
+# Final bubble plots
+
+Bubble size is the unscaled permutation importance returned by `ranger`. For a regression forest, it is the average increase in out-of-bag mean squared prediction error after one compound is permuted. It is not a percentage and should not be interpreted as variance explained or as an independent causal effect.
+
+```{r bubble-plots, fig.show='hold'}
+if (nrow(imp_A_df) > 0) {
+
+  make_bubble <- function(cond_name, top_n = TOP_N_BUBBLE) {
+    feat_ord  <- build_feature_order(imp_A_df, cond_name)
+    top_feats <- head(feat_ord, top_n)
+
+    dat_cond <- imp_A_df |>
+      dplyr::filter(condition == cond_name) |>
+      dplyr::mutate(stage=factor(stage,levels=stage_levels_use),
+                    imp_plot=if(TRUNCATE_NEG) pmax(importance_perm,0) else importance_perm,
+                    feature=as.character(feature)) |>
+      dplyr::filter(feature %in% top_feats) |>
+      tidyr::complete(stage, feature=top_feats, fill=list(imp_plot=0)) |>
+      dplyr::mutate(feature=factor(feature, levels=rev(top_feats)))
+
+    ggplot(dat_cond, aes(x=stage, y=feature, size=imp_plot)) +
+      geom_point(shape=21, fill=condition_cols[[cond_name]], colour="black", stroke=0.2, alpha=0.82) +
+      scale_size_area(max_size=6, name="Permutation importance\n(Δ OOB MSE)") +
+      ggh4x::force_panelsizes(rows=unit(10.5,"cm"), cols=unit(3.5,"cm")) +
+      labs(x=NULL, y="Compound", title=paste0("Part A: RF importance, ",cond_name),
+           subtitle=paste0("Top ",top_n," by sum across stages; highest at top")) +
+      theme_bni(base_size=7, x_angle=25, legend_pos="right")
+  }
+
+  for (cond_i in condition_levels_use) {
+    p <- make_bubble(cond_i)
+    print(p)
+    save_figure(p, paths$figures, paste0("A_RF_bubble_",stringr::str_replace_all(cond_i,"\\s+","_")),
+                width=4, height=5)
+  }
+}
+```
+
+# Supporting importance bar plots
+
+```{r bar-plots, fig.show='hold'}
+if (nrow(imp_A_df) > 0) {
+
+  make_bar <- function(cond_name) {
+    feat_ord <- build_feature_order(imp_A_df, cond_name)
+
+    imp_A_df |>
+      dplyr::filter(condition == cond_name) |>
+      dplyr::mutate(stage=factor(stage,levels=stage_levels_use),
+                    imp_plot=if(TRUNCATE_NEG) pmax(importance_perm,0) else importance_perm,
+                    feature=as.character(feature)) |>
+      tidyr::complete(stage, feature=feat_ord, fill=list(imp_plot=0)) |>
+      dplyr::mutate(feature=factor(feature,levels=rev(feat_ord)),
+                    fill_key=dplyr::if_else(imp_plot>0, cond_name,"zero")) |>
+      ggplot(aes(x = feature, y = imp_plot, fill = fill_key)) +
+      geom_col(show.legend = FALSE) +
+      scale_fill_manual(values=c(setNames(condition_cols[cond_name],cond_name),zero="grey85"), na.value="grey85") +
+      coord_flip() + facet_grid(. ~ stage) +
+      ggh4x::force_panelsizes(rows=unit(0.28*length(feat_ord),"cm"), cols=unit(3.5,"cm")) +
+      labs(title=paste0("RF permutation importance, ",cond_name),
+           subtitle="Ordered by sum of importance across all 4 stages",
+           x="Compound", y=if(TRUNCATE_NEG) "Importance (>=0)" else "Permutation importance") +
+      theme_bni(base_size=7, x_angle=25, legend_pos="none")
+  }
+
+  for (cond_i in condition_levels_use) {
+    p       <- make_bar(cond_i)
+    n_feats <- length(build_feature_order(imp_A_df, cond_i))
+    print(p)
+    save_figure(p, paths$figures, paste0("A_RF_bar_",stringr::str_replace_all(cond_i,"\\s+","_")),
+                width=(3.5*4+3.5)/2.54, height=(0.28*n_feats+2.5)/2.54)
+  }
+}
+```
+
+# Prediction performance
+
+```{r performance}
+if (nrow(perf_A_df) > 0) {
+  p_perf <- perf_A_df |>
+    dplyr::mutate(stage=factor(stage,levels=stage_levels_use),
+                  condition=factor(condition,levels=condition_levels_use),
+                  label_txt=safe_metric_label(rmse_mean,mae_mean,rho_mean,oob_rsq)) |>
+    ggplot(aes(x = stage, y = rsq_mean, colour = condition, group = condition)) +
+    geom_line(linewidth = 0.25) +
+    geom_point(size = 1.5) +
+    geom_errorbar(
+      aes(ymin = pmax(rsq_mean - rsq_sd, -1), ymax = pmin(rsq_mean + rsq_sd,  1)),
+      width = 0.12, linewidth = 0.25) +
+    geom_text(aes(label = label_txt),
+      size = 1.5, colour = "black",  vjust = -0.5, lineheight = 0.95, show.legend = FALSE) +
+    scale_colour_manual(values = condition_cols) +
+    facet_wrap(~ condition, ncol = 2) +
+    ggh4x::force_panelsizes(rows = unit(4, "cm"), cols = unit(4, "cm")) +
+    coord_cartesian(ylim = c(min(-0.1, min(perf_A_df$rsq_mean - perf_A_df$rsq_sd, na.rm = TRUE)), 1.05)) +
+    labs(x=NULL, y="Cross-validated R² (mean ± SD)",
+         title="Part A: RF performance", subtitle="Labels: CV RMSE / MAE / Spearman rho / OOB R²") +
+    theme_bni(base_size=7, x_angle=25, legend_pos="none")
+
+  print(p_perf)
+  save_figure(p_perf, paths$figures, "A_RF_performance_rsq",
+              width=(4.8*2+3)/2.54, height=(4.8+3)/2.54)
+}
+```
+
+```{r performance-heatmap}
+if (nrow(perf_A_df) > 0) {
+  metric_labels <- c(rsq_mean="CV R²", rho_mean="CV rho", oob_rsq="OOB R²",
+                     rmse_mean="CV RMSE", mae_mean="CV MAE", nrmse_mean="CV NRMSE")
+
+  p_heat <- perf_A_df |>
+    dplyr::select(condition, stage, rsq_mean, rho_mean, oob_rsq,
+                  rmse_mean, mae_mean, nrmse_mean) |>
+    tidyr::pivot_longer(cols=-c(condition,stage), names_to="metric", values_to="value") |>
+    dplyr::mutate(condition=factor(condition,levels=condition_levels_use),
+                  stage=factor(stage,levels=stage_levels_use),
+                  metric=factor(metric,levels=names(metric_labels),labels=metric_labels)) |>
+    dplyr::group_by(metric) |>
+    dplyr::mutate(vmin=min(value,na.rm=TRUE), vmax=max(value,na.rm=TRUE),
+                  vnorm=dplyr::if_else(vmax>vmin,(value-vmin)/(vmax-vmin),0.5),
+                  fill=dplyr::if_else(metric %in% c("CV RMSE","CV MAE","CV NRMSE"),1-vnorm,vnorm)) |>
+    dplyr::ungroup() |>
+    ggplot(aes(x = stage, y = metric, fill = fill)) +
+    geom_tile(colour = "white", linewidth = 0.4) +
+    geom_text(aes(label = sprintf("%.2f", value)), size = 2.3, colour = "grey20") +
+    scale_fill_gradient(low = "white", high = "#298c8c", limits = c(0, 1), guide = "none") +
+    facet_wrap(~ condition, ncol = 2) +
+    labs(x=NULL, y=NULL, title="Part A: Performance heatmap",
+         subtitle="Colour row-wise per metric. Dark = better. R²/rho: higher. RMSE/MAE/NRMSE: lower.") +
+    theme_bni(base_size=7, x_angle=0, legend_pos="bottom")
+
+  print(p_heat)
+  save_figure(p_heat, paths$figures, "A_RF_performance_heatmap", width = 9, height = 5.5)
+}
+```
+
+# Summary
+
+```{r summary}
+cat("Condition × stage models completed:", nrow(perf_A_df), "\n")
+cat("Importance rows:", nrow(imp_A_df), "\n")
+if (length(drop_log)) print(bind_rows(drop_log))
+```
+
+# Session information
+
+```{r session-info}
+sessionInfo()
+```

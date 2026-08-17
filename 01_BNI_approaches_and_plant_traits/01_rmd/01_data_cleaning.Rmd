@@ -1,0 +1,546 @@
+---
+title: "01 — Data Import & Cleaning"
+subtitle: "BNI Indicator Analysis · Column cleaning, trait group definition, standardised exports"
+author: "Xiaoping Fan"
+date: "`r Sys.Date()`"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    toc_depth: 3
+    code_folding: hide
+    theme: flatly
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo    = TRUE,
+  warning = FALSE,
+  message = FALSE
+)
+
+# ── Project config & shared utilities ───────────────────────
+library(here)
+source(here("R", "config.R"))   # BASE_DIR, get_paths(), INPUT
+source(here("R", "utils.R"))    # theme_bni(), save_figure(), save_table(), factor levels
+
+# ── Packages for this step only ──────────────────────────────
+library(readxl)
+library(dplyr)
+library(janitor)
+library(readr)
+library(stringr)
+library(writexl)
+library(tibble)
+library(tidyr)
+library(knitr)
+library(kableExtra)
+library(skimr)
+
+# ── Output paths for this step ───────────────────────────────
+paths         <- get_paths("01_data_cleaning")
+processed_dir <- file.path(BASE_DIR, "00_input", "02_processed")
+dir.create(processed_dir, showWarnings = FALSE, recursive = TRUE)
+```
+
+---
+
+## Purpose
+
+This document covers **Step 1** of the BNI analysis pipeline:
+
+1. **Import** the raw master data file from `00_input/01_raw/`.
+2. **Clean column names** — remove units, brackets, and special characters via
+   `janitor::clean_names()`; export a full original → cleaned mapping for audit.
+3. **Coerce** all trait columns to numeric and report any conversion issues.
+4. **Rename and select** variables into short, consistent English names, grouped
+   by trait category.
+5. **Set factor levels** for the three experimental factors: condition, genotype,
+   and stage.
+6. **Define trait groups** — granular vectors saved to `trait_groups.rds` and
+   reused by all downstream Rmd files.
+7. **Export** the cleaned dataset to `00_input/02_processed/data_raw.rds`.
+
+> Standardisation ([0,1] vs raw vs [-1,1]) is handled separately in
+> `02_standardisation.Rmd`.
+
+---
+
+## 1  Import raw data
+
+```{r import}
+# Supported formats: .xlsx (preferred) or .csv.
+# Update the filename below if the master file is renamed.
+
+file_path <- file.path(BASE_DIR, "00_input", "01_raw", "master_bioni_raw.xlsx")
+
+if (grepl("\\.xlsx$", file_path, ignore.case = TRUE)) {
+
+  # Excel: encoding handled internally — most robust option
+  data_raw <- readxl::read_excel(file_path)
+
+} else if (grepl("\\.csv$", file_path, ignore.case = TRUE)) {
+
+  # CSV: run readr::guess_encoding(file_path) first if import fails
+  data_raw <- readr::read_csv(
+    file_path,
+    locale = readr::locale(encoding = "ISO-8859-2")
+  )
+
+} else {
+  stop("Unsupported file format. Please use .xlsx or .csv.")
+}
+
+cat("Raw data dimensions:", nrow(data_raw), "rows x", ncol(data_raw), "columns\n")
+```
+
+---
+
+## 2  Clean column names
+
+`janitor::clean_names()` converts all names to snake_case and strips units,
+brackets, and non-ASCII characters. The mapping table is exported as an audit
+trail so every original label remains traceable.
+
+```{r clean-names}
+orig_names      <- names(data_raw)
+data_raw_clean  <- janitor::clean_names(data_raw)
+clean_names_vec <- names(data_raw_clean)
+
+col_mapping <- tibble(
+  original_name = orig_names,
+  cleaned_name  = clean_names_vec
+)
+
+col_mapping |>
+  kable(caption = "Column name mapping: original vs janitor-cleaned") |>
+  kable_styling(bootstrap_options = c("striped", "condensed"),
+                full_width = FALSE, font_size = 12)
+```
+
+```{r export-mapping}
+save_table(col_mapping, paths$tables, "column_name_mapping")
+writexl::write_xlsx(col_mapping, file.path(paths$tables, "column_name_mapping.xlsx"))
+cat("Mapping table saved to:", paths$tables, "\n")
+```
+
+---
+
+## 3  Strip whitespace from character columns
+
+Leading/trailing spaces in factor columns cause silent level-matching failures.
+Trim all character columns before any further processing.
+
+```{r trim-whitespace}
+data_raw_clean <- data_raw_clean |>
+  mutate(across(where(is.character), str_trim))
+```
+
+---
+
+## 4  Select and rename variables
+
+Variables are renamed to short, consistent English names and grouped into
+logical blocks. All metadata columns are preserved unchanged.
+
+```{r rename-select}
+data <- data_raw_clean |>
+  dplyr::select(
+
+    # ── Metadata / experimental design ──────────────────────
+    condition  = growth_condition,          # Soil / Hydroponics
+    genotype   = wheat_genotype,            # wheat genotype
+    stage      = growth_stage,              # 4 growth stages
+    replicate  = biological_replicates,
+    sampling_date,
+    xiaoping_pot_id,
+    pot_id,
+
+    # ── Plant biomass ────────────────────────────────────────
+    shoot_biomass    = plant_shoot_biomass_g,
+    root_biomass     = plant_root_biomass_g,
+    root_shoot_ratio = plant_root_shoot_ratio,
+    total_biomass    = total_biomass_g,
+
+    # ── C & N concentrations (mg per g DW) ──────────────────
+    shoot_N_conc = shoot_n_concentration_mg_n_g_1_dw,
+    shoot_C_conc = shoot_c_concentration_mg_c_g_1_dw,
+    root_N_conc  = root_n_concentration_mg_n_g_1_dw,
+    root_C_conc  = root_c_concentration_mg_c_g_1_dw,
+
+    # ── C & N pools (g per plant) ────────────────────────────
+    shoot_N  = total_shoot_n_g,
+    shoot_C  = total_shoot_c_g,
+    root_N   = total_root_n_g,
+    root_C   = total_root_c_g,
+    plant_N  = total_plant_n_g,
+    plant_C  = total_plant_c_g,
+
+    # ── C:N ratios ───────────────────────────────────────────
+    shoot_CN = shoot_c_n_ratio,
+    root_CN  = root_c_n_ratio,
+    plant_CN = plant_c_n_ratio,
+
+    # ── Morphology ───────────────────────────────────────────
+    shoot_height = shoot_height_cm,
+
+    # ── Soil inorganic N (mg kg-1) & pH ──────────────────────
+    nh4_rhizo_ext = nh4_rhizo_extended_mg_kg_1,
+    no3_rhizo_ext = no3_rhizo_extended_mg_kg_1,
+    nh4_rhizo     = nh4_rhizo_mg_kg_1,
+    no3_rhizo     = no3_rhizo_mg_kg_1,
+    ph_rhizo_ext  = p_h_rhizo_extended_soil,
+    ph_rhizo      = p_h_rhizo_soil,
+
+    # ── Root exudate weight ──────────────────────────────────
+    exudate_weight = root_exudate_weight_mg,
+
+    # ── Microbial gene copy abundance (copies g-1 soil) ──────
+    # Rhizosphere-extended zone
+    aoa_rhizo_ext    = aoa_rhizo_extended_copies_g_1_soil,
+    aob_rhizo_ext    = aob_rhizo_extended_copies_g_1_soil,
+    bac16s_rhizo_ext = bac16s_rhizo_extended_copies_g_1_soil,
+
+    # Rhizosphere zone
+    aoa_rhizo    = aoa_rhizo_copies_g_1_soil,
+    aob_rhizo    = aob_rhizo_copies_g_1_soil,
+    bac16s_rhizo = bac16s_rhizo_copies_g_1_soil,
+
+    # ── BNI inhibition assays (%) ────────────────────────────
+    # Rhizosphere-extended zone
+    inhib_aoa_rhizo_ext = inhibition_aoa_rhizo_extended_percent,
+    inhib_aob_rhizo_ext = inhibition_aob_rhizo_extended_percent,
+    inhib_16s_rhizo_ext = inhibition_16s_rhizo_extended_percent,
+
+    # Rhizosphere zone
+    inhib_aoa_rhizo = inhibition_aoa_rhizo_percent,
+    inhib_aob_rhizo = inhibition_aob_rhizo_percent,
+    inhib_16s_rhizo = inhibition_16s_rhizo_percent,
+
+    # ── Culture-based inhibition assays (%) ─────────────────
+    fast_nviennensis     = fast_track_nviennensis_inhibition_percent,
+    fast_nfranklandianus = fast_track_nfranklandianus_inhibition_percent,
+    fast_nmultifomis     = fast_track_nmultifomis_inhibition_percent,
+    fast_lux_neuropaea   = fast_track_lux_neuropaea_percent,
+    biolumi_neuropaea    = bioluminescence_neuropaea_inhibition_percent
+  )
+
+cat("Renamed dataset:", nrow(data), "rows x", ncol(data), "columns\n")
+```
+
+---
+
+## 5  Coerce trait columns to numeric
+
+Excel import sometimes reads numeric columns as character when a cell contains
+an empty string or a text note. All non-metadata columns are coerced to numeric
+here. Columns where coercion introduces new `NA` values are reported — these
+should be inspected in the source file.
+
+```{r coerce-numeric}
+# Metadata columns: must NOT be coerced to numeric
+meta_cols    <- c("condition", "genotype", "stage", "replicate",
+                  "sampling_date", "xiaoping_pot_id", "pot_id")
+numeric_cols <- setdiff(names(data), meta_cols)
+
+# Record NA counts before coercion for comparison
+na_before <- sapply(numeric_cols, function(col) sum(is.na(data[[col]])))
+
+# Coerce all trait columns to numeric
+data <- data |>
+  mutate(across(all_of(numeric_cols),
+                ~ suppressWarnings(as.numeric(.x))))
+
+# Report only columns where coercion introduced NEW NAs
+na_after <- sapply(numeric_cols, function(col) sum(is.na(data[[col]])))
+new_na   <- sort(na_after - na_before, decreasing = TRUE)
+new_na   <- new_na[new_na > 0]
+
+if (length(new_na) == 0) {
+  cat("Coercion check passed: no new NAs introduced.\n")
+} else {
+  cat("New NAs introduced by coercion (check source file for non-numeric entries):\n")
+  print(new_na)
+}
+```
+
+---
+
+## 6  Set factor levels
+
+Factor levels define display order in all downstream plots and tables.
+`condition_levels`, `genotype_levels`, and `stage_levels` are defined once in
+`R/utils.R`. Apply them in downstream scripts with `set_factor_levels()`.
+
+```{r set-factors}
+data <- data |>
+  mutate(
+    condition = factor(condition, levels = condition_levels),
+    genotype  = factor(genotype,  levels = genotype_levels),
+    stage     = factor(stage,     levels = stage_levels),
+    replicate = as.integer(replicate)
+  )
+```
+
+```{r check-factors}
+cat("condition:", paste(levels(data$condition), collapse = " | "), "\n")
+cat("genotype: ", paste(levels(data$genotype),  collapse = " | "), "\n")
+cat("stage:    ", paste(levels(data$stage),     collapse = " | "), "\n")
+```
+
+---
+
+## 7  Define trait groups
+
+Trait column names are grouped into eight categories. The full list is saved to
+`trait_groups.rds` so downstream Rmd files can load it with one `readRDS()`
+call instead of re-defining the vectors.
+
+```{r trait-groups}
+# ── 1. Plant biomass and morphology ──────────────────────────
+traits_biomass <- c(
+  "shoot_biomass", "root_biomass",
+  "root_shoot_ratio", "total_biomass", "shoot_height"
+)
+
+# ── 2. C & N concentrations and pools ────────────────────────
+traits_CN <- c(
+  "shoot_N_conc", "root_N_conc",
+  "shoot_C_conc", "root_C_conc",
+  "shoot_N",  "root_N",  "plant_N",
+  "shoot_C",  "root_C",  "plant_C",
+  "shoot_CN", "root_CN", "plant_CN"
+)
+
+# ── 3. Microbial abundance — rhizosphere-extended zone ───────
+traits_microbe_ext <- c(
+  "aoa_rhizo_ext", "aob_rhizo_ext", "bac16s_rhizo_ext"
+)
+
+# ── 4. Microbial abundance — rhizosphere zone ────────────────
+traits_microbe_rhizo <- c(
+  "aoa_rhizo", "aob_rhizo", "bac16s_rhizo"
+)
+
+# ── 5. BNI inhibition — rhizosphere-extended zone ────────────
+traits_inhibition_ext <- c(
+  "inhib_aoa_rhizo_ext", "inhib_aob_rhizo_ext", "inhib_16s_rhizo_ext"
+)
+
+# ── 6. BNI inhibition — rhizosphere zone ─────────────────────
+traits_inhibition_rhizo <- c(
+  "inhib_aoa_rhizo", "inhib_aob_rhizo", "inhib_16s_rhizo"
+)
+
+# ── 7. Soil N, pH, and root exudates ─────────────────────────
+traits_soil_exudate <- c(
+  "nh4_rhizo_ext", "no3_rhizo_ext",
+  "nh4_rhizo",     "no3_rhizo",
+  "ph_rhizo_ext",  "ph_rhizo",
+  "exudate_weight"
+)
+
+# ── 8. Culture-based inhibition assays ───────────────────────
+traits_culture <- c(
+  "fast_nviennensis",     "fast_nfranklandianus",
+  "fast_nmultifomis",     "fast_lux_neuropaea",
+  "biolumi_neuropaea"
+)
+
+# ── Convenience groupings ─────────────────────────────────────
+
+# Raw-scale traits used in heatmap / PCoA path
+traits_raw_all <- c(
+  traits_biomass, traits_CN,
+  traits_microbe_ext, traits_microbe_rhizo,
+  traits_soil_exudate
+)
+
+# Inhibition traits normalised in 02_standardisation.Rmd (radar path)
+inhibition_traits <- c(
+  traits_inhibition_ext,
+  traits_inhibition_rhizo,
+  traits_culture
+)
+
+# All trait columns combined
+ALL_TRAIT_COLS <- c(
+  traits_biomass, traits_CN,
+  traits_microbe_ext, traits_microbe_rhizo,
+  traits_inhibition_ext, traits_inhibition_rhizo,
+  traits_soil_exudate, traits_culture
+)
+
+cat("Trait group summary:\n")
+cat("  traits_biomass         :", length(traits_biomass),          "\n")
+cat("  traits_CN              :", length(traits_CN),               "\n")
+cat("  traits_microbe_ext     :", length(traits_microbe_ext),      "\n")
+cat("  traits_microbe_rhizo   :", length(traits_microbe_rhizo),    "\n")
+cat("  traits_inhibition_ext  :", length(traits_inhibition_ext),   "\n")
+cat("  traits_inhibition_rhizo:", length(traits_inhibition_rhizo), "\n")
+cat("  traits_soil_exudate    :", length(traits_soil_exudate),     "\n")
+cat("  traits_culture         :", length(traits_culture),          "\n")
+cat("  ──────────────────────────────────\n")
+cat("  ALL_TRAIT_COLS total   :", length(ALL_TRAIT_COLS),          "\n")
+```
+
+```{r classify-helper}
+# classify_trait_category()
+# Map a trait name to its category label.
+# Used for automatic subfolder routing in batch plotting functions.
+#
+# Usage:
+#   classify_trait_category("shoot_biomass")   # -> "plant_biomass"
+#   classify_trait_category("inhib_aoa_rhizo") # -> "inhibition_rhizo"
+
+classify_trait_category <- function(trait) {
+  trait <- as.character(trait)
+  dplyr::case_when(
+    trait %in% traits_biomass          ~ "plant_biomass",
+    trait %in% traits_CN               ~ "plant_CN",
+    trait %in% traits_microbe_ext      ~ "microbial_rhizo_extended",
+    trait %in% traits_microbe_rhizo    ~ "microbial_rhizo",
+    trait %in% traits_inhibition_ext   ~ "inhibition_rhizo_extended",
+    trait %in% traits_inhibition_rhizo ~ "inhibition_rhizo",
+    trait %in% traits_soil_exudate     ~ "soil_and_exudate",
+    trait %in% traits_culture          ~ "culture_inhibition",
+    TRUE                               ~ "unknown"
+  )
+}
+
+# Spot-check
+cat("classify_trait_category('shoot_biomass')    ->",
+    classify_trait_category("shoot_biomass"), "\n")
+cat("classify_trait_category('inhib_aoa_rhizo')  ->",
+    classify_trait_category("inhib_aoa_rhizo"), "\n")
+cat("classify_trait_category('fast_nviennensis') ->",
+    classify_trait_category("fast_nviennensis"), "\n")
+```
+
+---
+
+## 8  Data validation
+
+```{r validation-dims}
+cat("── Dimensions ──────────────────────────────────────────────\n")
+cat("  data_raw       :", nrow(data_raw), "rows x", ncol(data_raw), "cols\n")
+cat("  data (cleaned) :", nrow(data),     "rows x", ncol(data),     "cols\n")
+```
+
+```{r validation-na}
+# Missing value count per trait column
+na_summary <- data |>
+  summarise(across(all_of(ALL_TRAIT_COLS), ~ sum(is.na(.)))) |>
+  pivot_longer(everything(),
+               names_to  = "trait",
+               values_to = "n_missing") |>
+  filter(n_missing > 0) |>
+  arrange(desc(n_missing))
+
+if (nrow(na_summary) == 0) {
+  cat("No missing values in trait columns.\n")
+} else {
+  na_summary |>
+    kable(caption = "Missing value count per trait column") |>
+    kable_styling(bootstrap_options = "condensed",
+                  full_width = FALSE, font_size = 12)
+}
+```
+
+```{r validation-counts}
+# Sample counts per experimental group
+data |>
+  count(condition, genotype, stage, name = "n") |>
+  kable(caption = "Sample counts: condition x genotype x stage") |>
+  kable_styling(bootstrap_options = c("striped", "condensed"),
+                full_width = FALSE, font_size = 12)
+```
+
+```{r validation-skim}
+skim(data |> select(all_of(ALL_TRAIT_COLS)))
+```
+
+---
+
+## 9  Preview cleaned data
+
+```{r preview}
+data |>
+  select(condition, genotype, stage, replicate,
+         shoot_biomass, shoot_N_conc,
+         nh4_rhizo, inhib_aoa_rhizo) |>
+  slice_head(n = 10) |>
+  kable(caption = "Preview: first 10 rows, selected columns") |>
+  kable_styling(bootstrap_options = c("striped", "condensed"),
+                full_width = TRUE, font_size = 12)
+```
+
+---
+
+## 10  Export outputs
+
+```{r export}
+# ── 1. Cleaned dataset → 00_input/02_processed/data_raw.rds ──
+# Primary input for all downstream Rmd files.
+# Load with: data <- readRDS(INPUT$raw) |> set_factor_levels()
+
+saveRDS(data, INPUT$raw)
+cat("Saved: data_raw.rds ->", INPUT$raw, "\n")
+
+# ── 2. Trait group vectors → trait_groups.rds ─────────────────
+# Load in downstream Rmd with:
+#   tg <- readRDS(file.path(BASE_DIR, "00_input", "02_processed", "trait_groups.rds"))
+#   list2env(tg, envir = .GlobalEnv)
+
+trait_groups_list <- list(
+  traits_biomass          = traits_biomass,
+  traits_CN               = traits_CN,
+  traits_microbe_ext      = traits_microbe_ext,
+  traits_microbe_rhizo    = traits_microbe_rhizo,
+  traits_inhibition_ext   = traits_inhibition_ext,
+  traits_inhibition_rhizo = traits_inhibition_rhizo,
+  traits_soil_exudate     = traits_soil_exudate,
+  traits_culture          = traits_culture,
+  traits_raw_all          = traits_raw_all,
+  inhibition_traits       = inhibition_traits,
+  ALL_TRAIT_COLS          = ALL_TRAIT_COLS
+)
+
+saveRDS(trait_groups_list,
+        file.path(processed_dir, "trait_groups.rds"))
+cat("Saved: trait_groups.rds ->", processed_dir, "\n")
+
+# ── 3. CSV snapshots → 03_analysis/01_data_cleaning/tables/ ───
+# Human-readable copies for inspection; use .rds for downstream analysis.
+
+save_table(data,        paths$tables, "data_raw_cleaned")
+save_table(col_mapping, paths$tables, "column_name_mapping")
+
+trait_lookup <- tibble(
+  trait    = ALL_TRAIT_COLS,
+  category = classify_trait_category(ALL_TRAIT_COLS)
+)
+save_table(trait_lookup, paths$tables, "trait_group_definitions")
+
+cat("CSV snapshots saved to:", paths$tables, "\n")
+```
+
+---
+
+## 11  Session info
+
+```{r session-info}
+sessionInfo()
+```
+
+---
+
+*Output files produced by this Rmd:*
+
+| File | Location | Used by |
+|------|----------|---------|
+| `data_raw.rds` | `00_input/02_processed/` | all downstream Rmd |
+| `trait_groups.rds` | `00_input/02_processed/` | `02`, `03`, `04`, `05`, `06` |
+| `data_raw_cleaned.csv` | `03_analysis/01_data_cleaning/tables/` | inspection |
+| `column_name_mapping.csv/.xlsx` | `03_analysis/01_data_cleaning/tables/` | audit trail |
+| `trait_group_definitions.csv` | `03_analysis/01_data_cleaning/tables/` | reference |

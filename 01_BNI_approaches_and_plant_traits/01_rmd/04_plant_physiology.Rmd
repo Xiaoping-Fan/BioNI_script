@@ -1,0 +1,1196 @@
+---
+title: "Plant growth, nitrogen and allocation"
+author: "Xiaoping Fan"
+date: "`r Sys.Date()`"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    toc_depth: 3
+    code_folding: hide
+    theme: flatly
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set( echo = TRUE, warning = FALSE, message = FALSE, fig.width = 10, fig.height = 5)
+source(here::here("R", "config.R"))
+source(here::here("R", "utils.R"))
+
+library(dplyr); library(tidyr); library(purrr); library(ggplot2); library(readr)
+library(car); library(nlme); library(emmeans); library(multcomp); library(ggh4x)
+library(patchwork); library(stringr); library(tibble); library(openxlsx)
+
+paths <- get_paths(ANALYSIS_STEPS[["plant_physiology"]])
+figure_dir <- paths$figures
+table_dir <- paths$tables
+legend_path <- here::here("02_docs", "04_plant_physiology_legends.md")
+
+walk(c(figure_dir, table_dir, dirname(legend_path)),
+     dir.create, recursive = TRUE, showWarnings = FALSE)
+```
+
+## Purpose
+
+This document generates the manuscript plant-physiology outputs:
+
+- Fig. 2: plant growth, shoot N status and its relationship with the composite BNI index under soil conditions;
+- Supplementary Fig. S6: the corresponding results under hydroponic conditions;
+- Supplementary Fig. S7: shoot and root N concentrations under both systems;
+- Supplementary Fig. S8: aboveground N and belowground C allocation under both systems;
+- Supplementary Table S8 and panel-level source-data workbooks.
+
+All genotype comparisons are derived from one Gaussian modelling framework. Plot styling is retained from the final plant-trait workflow.
+
+## 1. Panel registry and data preparation
+
+```{r panel-registry}
+panel_registry <- tribble(
+  ~figure, ~panel, ~condition,    ~trait,                    ~plot_type,    ~y_label,
+  "Fig2",   "a",   "Soil",        "shoot_height",             "line",        "Shoot height (cm)",
+  "Fig2",   "b",   "Soil",        "shoot_biomass",            "line",        "Shoot biomass (g)",
+  "Fig2",   "c",   "Soil",        "root_biomass",             "line",        "Root biomass (g)",
+  "Fig2",   "d",   "Soil",        "shoot_N",                   "line",        "Shoot N content (mg)",
+  "Fig2",   "e",   "Soil",        "relative_shoot_N_content",  "ratio",       "Relative shoot N content (%)",
+  "Fig2",   "f",   "Soil",        "BNI_shoot_N_correlation",   "correlation", "Relative shoot N content (%)",
+
+  "FigS6",  "a",   "Hydroponics", "shoot_height",             "line",        "Shoot height (cm)",
+  "FigS6",  "b",   "Hydroponics", "shoot_biomass",            "line",        "Shoot biomass (g)",
+  "FigS6",  "c",   "Hydroponics", "root_biomass",             "line",        "Root biomass (g)",
+  "FigS6",  "d",   "Hydroponics", "shoot_N",                   "line",        "Shoot N content (mg)",
+  "FigS6",  "e",   "Hydroponics", "relative_shoot_N_content",  "ratio",       "Relative shoot N content (%)",
+  "FigS6",  "f",   "Hydroponics", "BNI_shoot_N_correlation",   "correlation", "Relative shoot N content (%)",
+
+  "FigS7",  "a",   "Soil",        "shoot_N_conc",              "line",        "Shoot N concentration (mg N g⁻¹ DW)",
+  "FigS7",  "b",   "Soil",        "root_N_conc",               "line",        "Root N concentration (mg N g⁻¹ DW)",
+  "FigS7",  "c",   "Hydroponics", "shoot_N_conc",              "line",        "Shoot N concentration (mg N g⁻¹ DW)",
+  "FigS7",  "d",   "Hydroponics", "root_N_conc",               "line",        "Root N concentration (mg N g⁻¹ DW)",
+
+  "FigS8",  "a",   "Soil",        "shoot_N_allocation_pct",    "line",        "Aboveground N allocation (%)",
+  "FigS8",  "b",   "Hydroponics", "shoot_N_allocation_pct",    "line",        "Aboveground N allocation (%)",
+  "FigS8",  "c",   "Soil",        "root_C_allocation_pct",     "line",        "Belowground C allocation (%)",
+  "FigS8",  "d",   "Hydroponics", "root_C_allocation_pct",     "line",        "Belowground C allocation (%)"
+)
+
+traits_to_model <- panel_registry |>
+  filter(plot_type %in% c("line", "ratio")) |>
+  pull(trait) |>
+  unique()
+
+JOIN_KEYS <- c("condition", "genotype", "stage", "pot_id", "replicate")
+```
+
+```{r load-and-derive-data}
+data_raw <- readRDS(INPUT$raw) |> set_factor_levels() |> filter(genotype != "Unplanted")
+required_plant_cols <- c(
+  JOIN_KEYS,
+  "shoot_height", "shoot_biomass", "root_biomass",
+  "shoot_N", "root_N", "shoot_C", "root_C",
+  "shoot_N_conc", "root_N_conc"
+)
+
+missing_plant_cols <- setdiff(required_plant_cols, names(data_raw))
+if (length(missing_plant_cols)) {
+  stop("Missing plant-data columns: ", paste(missing_plant_cols, collapse = ", "))
+}
+
+flowering_shoot_N <- data_raw |>
+  filter(stage == "Flowering", !is.na(shoot_N)) |>
+  group_by(condition, genotype) |>
+  summarise(
+    flowering_shoot_N_mean = mean(shoot_N, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+data_ms <- data_raw |>
+  left_join(flowering_shoot_N, by = c("condition", "genotype")) |>
+  mutate(
+    relative_shoot_N_content = if_else(
+      is.finite(flowering_shoot_N_mean) & flowering_shoot_N_mean > 0,
+      100 * shoot_N / flowering_shoot_N_mean,
+      NA_real_
+    ),
+    shoot_N_allocation_pct = if_else(
+      is.finite(shoot_N + root_N) & (shoot_N + root_N) > 0,
+      100 * shoot_N / (shoot_N + root_N),
+      NA_real_
+    ),
+    root_C_allocation_pct = if_else(
+      is.finite(shoot_C + root_C) & (shoot_C + root_C) > 0,
+      100 * root_C / (shoot_C + root_C),
+      NA_real_
+    )
+  ) |>
+  set_factor_levels()
+
+cat(
+  "Plant dataset:", nrow(data_ms), "rows x", ncol(data_ms), "columns\n",
+  "Traits modelled:", paste(traits_to_model, collapse = ", "), "\n"
+)
+```
+
+## 2. Statistical functions
+
+```{r statistical-helpers}
+p_to_stars <- function(p) case_when(
+  is.na(p) ~ "",
+  p < 0.001 ~ "***", p < 0.01 ~ "**", p < 0.05 ~ "*", TRUE ~ "n.s." )
+
+EMM_MODE <- "df.error"
+
+get_terms <- function(dat, candidates = c("condition", "stage", "genotype")) {
+  candidates[vapply(
+    dat[candidates],
+    \(x) n_distinct(droplevels(factor(x))) > 1,
+    logical(1)
+  )]
+}
+
+build_formula <- function(dat, response = "value") {
+  terms <- get_terms(dat)
+  if (length(terms)) {
+    reformulate(paste(terms, collapse = " * "), response)
+  } else {
+    reformulate("1", response)
+  }
+}
+
+formula_text <- function(x) paste(deparse(x), collapse = " ")
+
+trait_data <- function(df, trait) {
+  df |>
+    dplyr::select(condition, genotype, stage, value = all_of(trait)) |>
+    filter(if_all(everything(), ~ !is.na(.x)), is.finite(value)) |>
+    mutate(
+      condition = factor(condition, levels = condition_levels),
+      genotype = factor(genotype, levels = genotype_levels),
+      stage = factor(stage, levels = stage_levels)
+    ) |>
+    droplevels()
+}
+
+restore_design_vars <- function(tbl, dat) {
+  for (v in c("condition", "stage")) {
+    if (!v %in% names(tbl)) tbl[[v]] <- dat[[v]][1]
+  }
+  tbl |>
+    dplyr::select(any_of(c("condition", "stage", "genotype")), everything())
+}
+
+fit_trait_model <- function(dat) {
+  terms <- get_terms(dat)
+  form <- build_formula(dat)
+  var_group <- NULL
+
+  if (all(c("condition", "stage") %in% terms)) {
+    dat <- mutate(dat, variance_group = interaction(condition, stage, drop = TRUE))
+    var_group <- "condition_stage"
+  } else if ("stage" %in% terms) {
+    dat <- mutate(dat, variance_group = stage)
+    var_group <- "stage"
+  } else if ("condition" %in% terms) {
+    dat <- mutate(dat, variance_group = condition)
+    var_group <- "condition"
+  }
+
+  m_equal <- tryCatch(
+    nlme::gls(form, data = dat, method = "REML"),
+    error = \(e) NULL
+  )
+
+  if (is.null(m_equal)) {
+    m <- lm(form, data = dat)
+    attr(m, "model_info") <- tibble(
+      model_type = "lm",
+      formula = formula_text(form),
+      variance_group = "equal",
+      AIC_equal = AIC(m),
+      AIC_varIdent = NA_real_
+    )
+    attr(m, "model_data") <- dat
+    return(m)
+  }
+
+  m_var <- if (is.null(var_group)) {
+    NULL
+  } else {
+    tryCatch(
+      nlme::gls(
+        form,
+        data = dat,
+        weights = nlme::varIdent(form = ~ 1 | variance_group),
+        method = "REML"
+      ),
+      error = \(e) NULL
+    )
+  }
+
+  use_var <- !is.null(m_var) && AIC(m_var) + 2 < AIC(m_equal)
+  m <- if (use_var) m_var else m_equal
+
+  attr(m, "model_info") <- tibble(
+    model_type = if (use_var) "gls_varIdent" else "gls_equal_variance",
+    formula = formula_text(form),
+    variance_group = if (use_var) var_group else "equal",
+    AIC_equal = AIC(m_equal),
+    AIC_varIdent = if (is.null(m_var)) NA_real_ else AIC(m_var)
+  )
+  attr(m, "model_data") <- dat
+  m
+}
+
+joint_table <- function(model, by = NULL, data = attr(model, "model_data")) {
+  as.data.frame(
+    emmeans::joint_tests( model, by = by, data = data, mode = EMM_MODE, show0df = TRUE, showconf = TRUE ) ) |>
+    mutate(p_stars = p_to_stars(p.value))
+}
+
+clean_letters <- function(x) {
+  chars <- strsplit(gsub("\\s+", "", x), "")[[1]]
+  paste(sort(unique(chars)), collapse = "")
+}
+
+relabel_cld_group <- function(d, letters) {
+  d$cld_raw <- vapply(d$.group, clean_letters, character(1))
+  used <- sort(unique(unlist(strsplit(paste(d$cld_raw, collapse = ""), ""))))
+
+  if (!length(used)) {
+    d$cld <- "a"
+    return(d)
+  }
+
+  letter_max <- vapply(
+    used,
+    \(letter) max(d$emmean[grepl(letter, d$cld_raw)], na.rm = TRUE),
+    numeric(1)
+  )
+
+  old_letters <- used[order(letter_max, decreasing = TRUE)]
+  new_letters <- strsplit(letters, "")[[1]][seq_along(old_letters)]
+  letter_map <- setNames(new_letters, old_letters)
+
+  d$cld <- vapply(d$cld_raw, \(label) {
+    mapped <- unname(letter_map[strsplit(label, "")[[1]]])
+    paste(sort(unique(mapped[!is.na(mapped)])), collapse = "")
+  }, character(1))
+
+  d
+}
+
+cld_from_emm <- function(emm, adjust = "tukey",
+                         letters = "abcdefghijklmnopqrstuvwxyz") {
+  out <- as.data.frame(
+    multcomp::cld(emm, Letters = letters, adjust = adjust)
+  )
+
+  by_vars <- intersect(c("condition", "stage"), names(out))
+
+  out <- if (length(by_vars)) {
+    out |>
+      group_by(across(all_of(by_vars))) |>
+      group_modify(~ relabel_cld_group(.x, letters)) |>
+      ungroup()
+  } else {
+    relabel_cld_group(out, letters)
+  }
+
+  out |>
+    transmute(
+      across(any_of(c("condition", "stage", "genotype"))),
+      cld
+    )
+}
+
+diagnose_model <- function(model) {
+  md <- attr(model, "model_data")
+  info <- attr(model, "model_info")
+  residual_values <- if (inherits(model, "gls")) {
+    residuals(model, type = "normalized")
+  } else {
+    residuals(model)
+  }
+
+  residual_df <- tibble(residuals = as.numeric(residual_values))
+  if ("variance_group" %in% names(md)) {
+    residual_df$variance_group <- md$variance_group
+  }
+
+  shapiro_p <- tryCatch( shapiro.test(residual_df$residuals)$p.value, error = \(e) NA_real_ )
+  levene_p <- if (
+    "variance_group" %in% names(residual_df) &&
+      n_distinct(residual_df$variance_group) > 1
+  ) {
+    tryCatch(
+      car::leveneTest( residuals ~ variance_group, data = residual_df, center = median )$`Pr(>F)`[1],
+      error = \(e) NA_real_
+    )
+  } else {
+    NA_real_
+  }
+
+  tibble(
+    model_type = info$model_type,
+    shapiro_p = shapiro_p,
+    levene_p = levene_p,
+    levene_role = if_else(
+      info$model_type == "gls_varIdent",
+      "post-fit variance-structure check",
+      "equal-variance diagnostic"
+    ),
+    deviation_noted = case_when(
+      !is.na(shapiro_p) && shapiro_p < 0.05 &&
+        !is.na(levene_p) && levene_p < 0.05 ~ "normality and variance",
+      !is.na(shapiro_p) && shapiro_p < 0.05 ~ "normality",
+      !is.na(levene_p) && levene_p < 0.05 ~ "variance",
+      TRUE ~ "none"
+    ),
+    n = length(residual_values)
+  )
+}
+```
+
+```{r run-one-trait-function}
+run_one_trait <- function(df, trait, cld_adjust = "tukey") {
+  message("Processing: ", trait)
+
+  dat <- trait_data(df, trait)
+  if (!nrow(dat)) return(NULL)
+
+  model <- fit_trait_model(dat)
+  model_data <- attr(model, "model_data")
+  terms <- get_terms(model_data)
+
+  model_info <- attr(model, "model_info") |>
+    mutate(trait = trait, n_used = nrow(model_data), .before = 1)
+
+  joint_global <- joint_table(model, data = model_data) |>
+    mutate(trait = trait, model_type = model_info$model_type, .before = 1)
+
+  joint_condition <- if ("condition" %in% terms) {
+    joint_table(model, by = "condition", data = model_data) |>
+      mutate(trait = trait, model_type = model_info$model_type, .before = 1)
+  } else {
+    tibble()
+  }
+
+  condition_contrasts <- if ("condition" %in% terms) {
+    overall <- as.data.frame(
+      pairs(
+        emmeans(
+          model,
+          ~ condition,
+          data = model_data,
+          mode = EMM_MODE
+        ),
+        adjust = "tukey"
+      )
+    ) |>
+      mutate(trait = trait, scope = "overall", p_stars = p_to_stars(p.value),
+             .before = 1)
+
+    by_stage <- if ("stage" %in% terms) {
+      as.data.frame(
+        pairs( emmeans( model, ~ condition | stage, data = model_data, mode = EMM_MODE ), adjust = "tukey" ) ) |>
+        mutate(trait = trait, scope = "by_stage", p_stars = p_to_stars(p.value), .before = 1) } else {
+      tibble()
+    }
+
+    bind_rows(overall, by_stage)
+  } else {
+    tibble()
+  }
+
+  by_vars <- intersect(c("condition", "stage"), terms)
+  emm <- emmeans( model, specs = "genotype", by = by_vars, data = model_data, mode = EMM_MODE )
+  cld_df <- cld_from_emm(emm, adjust = cld_adjust) |>
+    restore_design_vars(model_data) |>
+    mutate(trait = trait, .before = 1)
+
+  pairwise_df <- as.data.frame(pairs(emm, adjust = "tukey")) |>
+    mutate(trait = trait, p_stars = p_to_stars(p.value), .before = 1) |>
+    restore_design_vars(model_data)
+
+  summary_df <- dat |>
+    group_by(condition, stage, genotype) |>
+    summarise(
+      mean = mean(value, na.rm = TRUE),
+      se = sd(value, na.rm = TRUE) / sqrt(n()),
+      n = n(),
+      .groups = "drop"
+    ) |>
+    left_join(
+      cld_df |>
+        dplyr::select(condition, stage, genotype, cld),
+      by = c("condition", "stage", "genotype")
+    ) |>
+    mutate(trait = trait, cld = replace_na(cld, ""), .before = 1)
+
+  n_per_cell <- dat |>
+    count(condition, genotype, stage, name = "n") |>
+    mutate(trait = trait, .before = 1)
+
+  diagnostics <- diagnose_model(model) |> mutate(trait = trait, .before = 1)
+  invisible(list(
+    model = model,
+    model_info = model_info,
+    joint_global = joint_global,
+    joint_condition = joint_condition,
+    condition_contrasts = condition_contrasts,
+    pairwise = pairwise_df,
+    cld = cld_df,
+    summary = summary_df,
+    n_per_cell = n_per_cell,
+    diagnostics = diagnostics
+  ))
+}
+```
+
+```{r run-selected-traits, results='hide'}
+results <- map( set_names(traits_to_model), ~ run_one_trait(data_ms, .x, cld_adjust = "tukey") )
+cat("Selected-trait analysis complete.\n")
+```
+
+## 3. Plot functions
+
+The line, point, error-bar, font, theme, legend and panel-size settings below are retained from the previous plant workflow. Only the CLD vertical ordering is corrected so that the highest-mean genotype is labelled at the highest position.
+
+```{r plot-functions}
+plant_genotype_levels <- setdiff(genotype_levels, "Unplanted")
+plant_genotype_cols <- genotype_cols[plant_genotype_levels]
+
+axis_breaks_with_limits <- function(limits, n = 5) {
+  if (is.null(limits) || length(limits) != 2 || any(!is.finite(limits))) {
+    return(ggplot2::waiver())
+  }
+
+  internal_breaks <- pretty(limits, n = n)
+  internal_breaks <- internal_breaks[
+    internal_breaks > limits[1] & internal_breaks < limits[2]
+  ]
+
+  sort(unique(c(limits[1], internal_breaks, limits[2])))
+}
+
+build_cld_anno <- function(summary_df, y_range) {
+  y_offset <- y_range * 0.03
+  letter_gap <- y_range * 0.08
+
+  stage_top <- summary_df |>
+    group_by(stage) |>
+    summarise(
+      y_base = max(mean_val + replace_na(se_val, 0), na.rm = TRUE),
+      .groups = "drop"
+    )
+
+  summary_df |>
+    dplyr::select(stage, genotype, cld, mean_val) |>
+    left_join(stage_top, by = "stage") |>
+    group_by(stage) |>
+    arrange(desc(mean_val), .by_group = TRUE) |>
+    mutate(
+      n_genotype = n(),
+      rank_desc = row_number(),
+      y_label = y_base + y_offset +
+        (n_genotype - rank_desc) * letter_gap
+    ) |>
+    ungroup()
+}
+
+make_line_panel_plant <- function(summary_df, condition_value,
+                                  y_limits = NULL, 
+                                  y_breaks = NULL,
+                                  y_label,
+                                  condition_label = NULL,
+                                  panel_size = 3.5) {
+  df_sub <- summary_df |>
+    filter(as.character(condition) == condition_value) |>
+    transmute( stage, genotype, mean_val = mean, se_val = se, cld )
+  
+  if (!nrow(df_sub)) {
+    stop("No summary data for condition: ", condition_value)
+  }
+
+  if (is.null(y_breaks)) {
+    y_breaks <- axis_breaks_with_limits(y_limits)
+  }
+  
+  upper_values <- df_sub$mean_val + replace_na(df_sub$se_val, 0)
+  y_range <- if (!is.null(y_limits) && !any(is.na(y_limits))) {
+    diff(y_limits)
+  } else {
+    diff(range(upper_values, na.rm = TRUE)) * 2
+  }
+
+  if (!is.finite(y_range) || y_range <= 0) {
+    y_range <- max(abs(upper_values), na.rm = TRUE) * 0.3
+  }
+  if (!is.finite(y_range) || y_range <= 0) y_range <- 1
+
+  cld_anno <- build_cld_anno(df_sub, y_range)
+
+  ggplot(
+    df_sub, aes(x = stage, y = mean_val, colour = genotype, group = genotype) ) + 
+    geom_line(linewidth = 0.25) +
+    geom_point(size = 0.9) +
+    geom_errorbar(aes(ymin = mean_val - se_val, ymax = mean_val + se_val), 
+                   width = 0.15, linewidth = 0.2 ) + 
+    geom_text(
+      data = cld_anno,
+      aes(x = stage, y = y_label, label = cld, colour = genotype),
+      inherit.aes = FALSE, size = 1.93, vjust = 0, show.legend = FALSE ) + 
+    scale_colour_manual(
+      values = plant_genotype_cols, limits = plant_genotype_levels, 
+      breaks = plant_genotype_levels, drop = FALSE, name = "Genotype" ) + 
+    scale_y_continuous(
+      limits = y_limits,
+      breaks = axis_breaks_with_limits(y_limits, n = 5),
+      expand = expansion(mult = c(0.02, 0.1))
+    ) +
+    labs(x = NULL, y = y_label, subtitle = condition_label) +
+    ggh4x::force_panelsizes(
+      rows = grid::unit(panel_size, "cm"),
+      cols = grid::unit(panel_size, "cm")
+    ) +
+    theme_bni(base_size = 7, x_angle = 25, legend_pos = "right") +
+    theme( axis.ticks.y = element_line(linewidth = 0.2), plot.title = element_blank() ) 
+  }
+
+make_ratio_plot <- function(summary_df, condition_value, y_label,
+                            condition_label = NULL) {
+  df_sub <- summary_df |>
+    filter(as.character(condition) == condition_value) |>
+    transmute( stage, genotype, mean_val = mean, se_val = se, cld )
+  cld_anno <- build_cld_anno(df_sub, y_range = 120)
+
+  ggplot(
+    df_sub, aes(x = stage, y = mean_val, colour = genotype, group = genotype) ) + 
+    geom_hline( yintercept = 100, linetype = "dashed", colour = "grey50", linewidth = 0.2 ) +
+    geom_line(linewidth = 0.25) +
+    geom_point(size = 0.9) +
+    geom_errorbar(aes(ymin = mean_val - se_val, ymax = mean_val + se_val),
+      width = 0.15, linewidth = 0.2 ) + 
+    geom_text(data = cld_anno,
+      aes(x = stage, y = y_label, label = cld, colour = genotype),
+      inherit.aes = FALSE, size = 1.93, vjust = 0, show.legend = FALSE ) + 
+    scale_colour_manual(
+      values = plant_genotype_cols,
+      limits = plant_genotype_levels,
+      breaks = plant_genotype_levels,
+      drop = FALSE, name = "Genotype" ) +
+    scale_y_continuous(
+      limits = c(0, 120), breaks = seq(0, 120, by = 30),
+      expand = expansion(mult = c(0, 0.05))) +
+    ggh4x::force_panelsizes(
+      rows = grid::unit(3.5, "cm"), cols = grid::unit(3.5, "cm") ) + 
+    labs( x = NULL, y = y_label, subtitle = condition_label ) +
+    theme_bni(base_size = 7, x_angle = 25, legend_pos = "right") +
+    theme(axis.ticks.y = element_line(linewidth = 0.2))
+}
+
+make_corr_plot <- function(correlation_df, annotation_df,
+                           condition_value, x_limits) {
+  df_sub <- correlation_df |>
+    filter(as.character(condition) == condition_value)
+
+  annotation_sub <- annotation_df |>
+    filter(as.character(condition) == condition_value)
+
+  ggplot(
+    df_sub,
+    aes( x = composite_BNI_index, y = relative_shoot_N_content ) ) +
+    geom_smooth(
+      method = "lm", se = TRUE, colour = "black", fill = "grey80", linewidth = 0.3, alpha = 0.4 ) +
+    geom_point(
+      aes(fill = genotype, shape = stage),
+      size = 1.8, stroke = if (condition_value == "Soil") 0.2 else 0,
+      colour = if (condition_value == "Soil") "black" else "transparent", alpha = 0.75
+    ) +
+    geom_text(
+      data = annotation_sub,
+      aes(x = x, y = y, label = label),
+      inherit.aes = FALSE, hjust = 0, vjust = 1, size = 1.93, colour = "black", lineheight = 1.1 ) +
+    scale_fill_manual(
+      values = plant_genotype_cols,
+      limits = plant_genotype_levels,
+      breaks = plant_genotype_levels,
+      drop = FALSE,
+      name = "Genotype"
+    ) +
+    scale_shape_manual(
+      values = stage_shapes, drop = FALSE, name = "Stage" ) +
+    scale_x_continuous(limits = x_limits) + 
+    scale_y_continuous(
+      limits = c(0, 150),
+      breaks = axis_breaks_with_limits(c(0, 150), n = 5)
+    ) +
+    guides(
+      fill = guide_legend(
+        order = 1,
+        override.aes = list(
+          shape = 21,
+          colour = "black",
+          stroke = 0.25,
+          size = 2)),
+      shape = guide_legend(
+        order = 2,
+        override.aes = list(
+          shape = c(21, 22, 24, 23),
+          fill = "white",
+          colour = "black",
+          stroke = 0.25,
+          size = 2))) +
+    ggh4x::force_panelsizes(
+      rows = grid::unit(3.5, "cm"), cols = grid::unit(3.5, "cm") ) +
+    labs(
+      x = "Composite BNI index",
+      y = "Relative shoot N content (%)"
+    ) +
+    theme_bni(base_size = 7, x_angle = 0, legend_pos = "right") +
+    theme(axis.ticks = element_line(linewidth = 0.2))
+}
+```
+
+## 4. Composite BNI index and replicate-level correlation
+
+```{r load-composite-bni}
+if (!file.exists(INPUT$composite_bni)) {
+  stop(
+    "Composite BNI file not found:\n", INPUT$composite_bni,
+    "\nUpdate 02_standardisation.Rmd so that it writes ",
+    "composite_BNI_index_per_replicate.csv to this location."
+  )
+}
+
+composite_bni <- read_csv(INPUT$composite_bni, show_col_types = FALSE)
+
+if (
+  !"composite_BNI_index" %in% names(composite_bni) &&
+    "radar_area_norm" %in% names(composite_bni)
+) {
+  composite_bni <- composite_bni |>
+    rename(composite_BNI_index = radar_area_norm)
+}
+
+required_bni_cols <- c(JOIN_KEYS, "composite_BNI_index")
+missing_bni_cols <- setdiff(required_bni_cols, names(composite_bni))
+if (length(missing_bni_cols)) {
+  stop(
+    "Missing composite-BNI columns: ",
+    paste(missing_bni_cols, collapse = ", ")
+  )
+}
+
+normalise_join_keys <- function(df) {
+  df |>
+    mutate(across(all_of(JOIN_KEYS), as.character))
+}
+
+assert_unique_keys <- function(df, keys, object_name) {
+  duplicate_keys <- df |>
+    count(across(all_of(keys)), name = "n") |>
+    filter(n > 1)
+
+  if (nrow(duplicate_keys)) {
+    preview <- paste(
+      capture.output(print(head(duplicate_keys, 10))),
+      collapse = "\n"
+    )
+    stop(
+      object_name, " contains duplicated join keys:\n", preview
+    )
+  }
+  invisible(df)
+}
+
+plant_for_join <- data_ms |>
+  dplyr::select(
+    all_of(JOIN_KEYS),
+    shoot_N,
+    flowering_shoot_N_mean,
+    relative_shoot_N_content
+  ) |>
+  normalise_join_keys()
+
+bni_for_join <- composite_bni |>
+  dplyr::select(all_of(required_bni_cols)) |>
+  normalise_join_keys()
+
+assert_unique_keys(plant_for_join, JOIN_KEYS, "Plant data")
+assert_unique_keys(bni_for_join, JOIN_KEYS, "Composite BNI data")
+
+plant_without_bni <- anti_join( plant_for_join, bni_for_join, by = JOIN_KEYS )
+bni_without_plant <- anti_join( bni_for_join, plant_for_join, by = JOIN_KEYS )
+join_audit <- tibble(
+  audit_item = c(
+    "plant_rows",
+    "composite_BNI_rows",
+    "matched_rows",
+    "plant_rows_without_BNI",
+    "BNI_rows_without_plant"
+  ),
+  n = c(
+    nrow(plant_for_join),
+    nrow(bni_for_join),
+    nrow(inner_join(plant_for_join, bni_for_join, by = JOIN_KEYS)),
+    nrow(plant_without_bni),
+    nrow(bni_without_plant)
+  )
+)
+
+print(join_audit)
+
+correlation_df <- inner_join(
+  bni_for_join,
+  plant_for_join,
+  by = JOIN_KEYS
+) |>
+  filter(
+    is.finite(composite_BNI_index),
+    is.finite(relative_shoot_N_content)
+  ) |>
+  mutate(
+    condition = factor(condition, levels = condition_levels),
+    genotype = factor(genotype, levels = genotype_levels),
+    stage = factor(stage, levels = stage_levels)
+  )
+```
+
+```{r correlation-statistics}
+correlation_stats <- correlation_df |>
+  group_by(condition) |>
+  group_modify(~ {
+    pearson_test <- cor.test(
+      .x$composite_BNI_index,
+      .x$relative_shoot_N_content,
+      method = "pearson"
+    )
+
+    spearman_test <- cor.test(
+      .x$composite_BNI_index,
+      .x$relative_shoot_N_content,
+      method = "spearman",
+      exact = FALSE
+    )
+
+    tibble(
+      n = nrow(.x),
+      pearson_r = unname(pearson_test$estimate),
+      pearson_p = pearson_test$p.value,
+      pearson_ci_lower = pearson_test$conf.int[1],
+      pearson_ci_upper = pearson_test$conf.int[2],
+      spearman_rho = unname(spearman_test$estimate),
+      spearman_p = spearman_test$p.value
+    )
+  }) |>
+  ungroup() |>
+  mutate(
+    pearson_stars = p_to_stars(pearson_p),
+    label = sprintf(
+      "r = %.2f, p %s\n(Pearson, n = %d)",
+      pearson_r,
+      ifelse(
+        pearson_p < 0.0001,
+        "< 0.0001",
+        ifelse(
+          pearson_p < 0.001,
+          "< 0.001",
+          sprintf("= %.3f", pearson_p)
+        )
+      ),
+      n
+    )
+  )
+
+correlation_annotation <- correlation_df |>
+  group_by(condition) |>
+  summarise(
+    x = min(composite_BNI_index, na.rm = TRUE),
+    y = mean(relative_shoot_N_content, na.rm = TRUE),
+    .groups = "drop"
+  ) |>
+  left_join(
+    correlation_stats |>
+      dplyr::select(condition, label),
+    by = "condition"
+  )
+
+correlation_stats
+```
+
+## 5. Manuscript figures
+
+```{r figure-panels}
+fig2a <- make_line_panel_plant(results[["shoot_height"]]$summary, "Soil",
+                               y_limits = c(40, 80), y_label = "Shoot height (cm)" )
+fig2b <- make_line_panel_plant(results[["shoot_biomass"]]$summary, "Soil",
+                               y_limits = c(0, 8), y_label = "Shoot biomass (g)" )
+fig2c <- make_line_panel_plant(results[["root_biomass"]]$summary, "Soil",
+                               y_limits = c(0, 2), y_label = "Root biomass (g)" )
+fig2d <- make_line_panel_plant(results[["shoot_N"]]$summary, "Soil", 
+                               y_limits = c(0, 0.2), y_label = "Shoot N content (mg)" )
+fig2e <- make_ratio_plot(results[["relative_shoot_N_content"]]$summary, "Soil", "Relative shoot N content (%)" )
+
+fig2f <- make_corr_plot(correlation_df, correlation_annotation, "Soil",
+                        x_limits = c(0, 0.5) )
+figS6a <- make_line_panel_plant(results[["shoot_height"]]$summary, "Hydroponics",
+                                y_limits = c(25, 85), y_label = "Shoot height (cm)" )
+
+figS6b <- make_line_panel_plant(results[["shoot_biomass"]]$summary, "Hydroponics", 
+                                y_limits = c(0, 40), y_label = "Shoot biomass (g)" )
+figS6c <- make_line_panel_plant(results[["root_biomass"]]$summary, "Hydroponics", 
+                                y_limits = c(0, 10), y_label = "Root biomass (g)" )
+figS6d <- make_line_panel_plant(results[["shoot_N"]]$summary, "Hydroponics", 
+                                y_limits = c(0, 0.8), y_label = "Shoot N content (mg)" )
+figS6e <- make_ratio_plot(results[["relative_shoot_N_content"]]$summary, "Hydroponics", "Relative shoot N content (%)" )
+
+figS6f <- make_corr_plot(correlation_df, correlation_annotation, "Hydroponics", 
+                         x_limits = c(0, 0.65))
+
+figS7a <- make_line_panel_plant(results[["shoot_N_conc"]]$summary, "Soil", 
+                                y_limits = c(10, 40), y_breaks = c(10, 20, 30, 40),
+                                y_label = "Shoot N concentration (mg N g⁻¹ dw)", condition_label = "Soil" )
+figS7b <- make_line_panel_plant(results[["root_N_conc"]]$summary, "Soil",
+                                y_limits = c(10, 40), y_breaks = c(10, 20, 30, 40),
+                                y_label = "Root N concentration (mg N g⁻¹ dw)", condition_label = "Soil" )
+figS7c <- make_line_panel_plant(results[["shoot_N_conc"]]$summary, "Hydroponics",
+                                y_limits = c(10, 70), 
+                                y_label = "Shoot N concentration (mg N g⁻¹ dw)", condition_label = "Hydroponics" )
+figS7d <- make_line_panel_plant(results[["root_N_conc"]]$summary, "Hydroponics",
+                                y_limits = c(10, 70), 
+                                y_label = "Root N concentration (mg N g⁻¹ dw)", condition_label = "Hydroponics" )
+figS8a <- make_line_panel_plant(results[["shoot_N_allocation_pct"]]$summary, "Soil",
+                                y_limits = c(70, 100), y_label = "Aboveground N allocation (%)", condition_label = "Soil" ) 
+figS8b <- make_line_panel_plant(results[["shoot_N_allocation_pct"]]$summary, "Hydroponics", 
+                                y_limits = c(70, 100), y_label = "Aboveground N allocation (%)", condition_label = "Hydroponics" )
+figS8c <- make_line_panel_plant(results[["root_C_allocation_pct"]]$summary, "Soil",
+                                y_limits = c(10, 40), y_breaks = c(10, 20, 30, 40),
+                                y_label = "Belowground C allocation (%)", condition_label = "Soil" )
+figS8d <- make_line_panel_plant(results[["root_C_allocation_pct"]]$summary, "Hydroponics", 
+                                y_limits = c(10, 40), y_breaks = c(10, 20, 30, 40),
+                                y_label = "Belowground C allocation (%)", condition_label = "Hydroponics" ) 
+```
+
+```{r combine-and-save-figures, fig.height=8}
+assemble_manuscript_figure <- function(..., ncol) {
+  patchwork::wrap_plots(
+    list(...),
+    ncol = ncol,
+    guides = "collect"
+  ) +
+    patchwork::plot_annotation(tag_levels = "a") &
+    theme(
+      legend.position = "right",
+      legend.text = element_text(size = 5.5),
+      legend.title = element_text(size = 6.5),
+      plot.tag = element_text(
+        face = "bold",
+        size = 8,
+        colour = "black"
+      )
+    )
+}
+
+fig2 <- assemble_manuscript_figure( fig2a, fig2b, fig2c, fig2d, fig2e, fig2f, ncol = 3 )
+figS6 <- assemble_manuscript_figure( figS6a, figS6b, figS6c, figS6d, figS6e, figS6f, ncol = 3 )
+figS7 <- assemble_manuscript_figure( figS7a, figS7b, figS7c, figS7d, ncol = 2 )
+figS8 <- assemble_manuscript_figure( figS8a, figS8b, figS8c, figS8d, ncol = 2 )
+fig2
+figS6
+figS7
+figS8
+
+save_figure(fig2, figure_dir, "Fig2_plant_growth_nitrogen_soil", width = 11, height = 7 )
+save_figure(figS6, figure_dir, "FigS6_plant_growth_nitrogen_hydroponics", width = 11, height = 7 )
+save_figure(figS7, figure_dir, "FigS7_N_concentration", width = 8, height = 8 )
+save_figure(figS8, figure_dir, "FigS8_N_C_allocation", width = 8, height = 8 ) 
+```
+
+## 6. Source-data workbooks
+
+```{r workbook-helpers}
+write_workbook <- function(sheets, path) {
+  workbook <- openxlsx::createWorkbook()
+
+  walk2(names(sheets), sheets, \(sheet_name, sheet_data) {
+    openxlsx::addWorksheet(workbook, sheet_name)
+    openxlsx::writeData(workbook, sheet_name, as.data.frame(sheet_data))
+    openxlsx::freezePane(workbook, sheet_name, firstRow = TRUE)
+    openxlsx::setColWidths(workbook, sheet_name, cols = 1:ncol(sheet_data),
+                           widths = "auto")
+  })
+
+  openxlsx::saveWorkbook(workbook, path, overwrite = TRUE)
+  invisible(path)
+}
+
+source_components <- list(
+  shoot_height = "shoot_height",
+  shoot_biomass = "shoot_biomass",
+  root_biomass = "root_biomass",
+  shoot_N = "shoot_N",
+  relative_shoot_N_content = c(
+    "shoot_N",
+    "flowering_shoot_N_mean",
+    "relative_shoot_N_content"
+  ),
+  shoot_N_conc = "shoot_N_conc",
+  root_N_conc = "root_N_conc",
+  shoot_N_allocation_pct = c(
+    "shoot_N",
+    "root_N",
+    "shoot_N_allocation_pct"
+  ),
+  root_C_allocation_pct = c(
+    "shoot_C",
+    "root_C",
+    "root_C_allocation_pct"
+  )
+)
+
+line_source_sheet <- function(trait, condition_value, figure, panel) {
+  raw_columns <- unique(c(
+    JOIN_KEYS,
+    source_components[[trait]],
+    trait
+  ))
+
+  raw_df <- data_ms |>
+    filter(
+      as.character(condition) == condition_value,
+      !is.na(.data[[trait]])
+    ) |>
+    dplyr::select(all_of(raw_columns)) |>
+    mutate(plotted_value = .data[[trait]])
+
+  summary_df <- results[[trait]]$summary |>
+    filter(as.character(condition) == condition_value) |>
+    transmute( condition, genotype, stage, group_n = n, group_mean = mean, group_se = se, CLD = cld )
+  raw_df |>
+    left_join(
+      summary_df,
+      by = c("condition", "genotype", "stage")
+    ) |>
+    mutate(
+      figure = figure,
+      panel = panel,
+      .before = 1
+    )
+}
+
+correlation_source_sheet <- function(condition_value, figure, panel) {
+  correlation_df |>
+    filter(as.character(condition) == condition_value) |>
+    left_join(
+      correlation_stats |>
+        dplyr::select(
+          condition,
+          n,
+          pearson_r,
+          pearson_p,
+          pearson_ci_lower,
+          pearson_ci_upper,
+          spearman_rho,
+          spearman_p
+        ),
+      by = "condition"
+    ) |>
+    mutate( figure = figure, panel = panel, .before = 1 ) }
+
+source_readme <- function(figure_name) {
+  panel_registry |>
+    filter(figure == figure_name) |>
+    transmute(
+      worksheet = paste0(figure, panel),
+      condition,
+      trait,
+      plotted_measure = y_label,
+      note = if_else(
+        plot_type == "correlation",
+        "Each row is one matched biological replicate used in the regression.",
+        "Each row is one biological replicate; group mean, SE and CLD are appended."
+      )
+    )
+}
+
+write_source_workbook <- function(figure_name) {
+  registry_sub <- panel_registry |>
+    filter(figure == figure_name)
+
+  panel_sheets <- map(seq_len(nrow(registry_sub)), \(i) {
+    row <- registry_sub[i, ]
+
+    if (row$plot_type == "correlation") {
+      correlation_source_sheet(
+        row$condition,
+        row$figure,
+        row$panel
+      )
+    } else {
+      line_source_sheet(
+        row$trait,
+        row$condition,
+        row$figure,
+        row$panel
+      )
+    }
+  })
+
+  names(panel_sheets) <- paste0(
+    registry_sub$figure,
+    registry_sub$panel
+  )
+
+  sheets <- c(
+    list(README = source_readme(figure_name)),
+    panel_sheets
+  )
+
+  output_path <- file.path(
+    table_dir,
+    paste0(figure_name, "_source_data.xlsx")
+  )
+
+  write_workbook(sheets, output_path)
+}
+```
+
+```{r export-source-data}
+walk(
+  c("Fig2", "FigS6", "FigS7", "FigS8"),
+  write_source_workbook
+)
+```
+
+## 7. Supplementary Table S8
+
+```{r prepare-table-s7}
+panel_map <- panel_registry |>
+  filter(plot_type != "correlation") |>
+  dplyr::select(figure, panel, condition, trait)
+
+trait_figure_map <- panel_map |>
+  group_by(trait) |>
+  summarise(
+    figure_panels = paste0(figure, panel, collapse = ", "),
+    .groups = "drop"
+  )
+
+as_character_design <- function(df) {
+  df |>
+    mutate(
+      across(
+        any_of(c("condition", "stage", "genotype")),
+        as.character
+      )
+    )
+}
+
+model_selection <- map_dfr(results, "model_info") |>
+  left_join(trait_figure_map, by = "trait") |>
+  dplyr::select(figure_panels, everything())
+
+joint_global <- map_dfr(results, "joint_global") |>
+  left_join(trait_figure_map, by = "trait") |>
+  dplyr::select(figure_panels, everything())
+
+joint_condition <- map_dfr(results, "joint_condition") |>
+  as_character_design() |>
+  left_join(panel_map, by = c("trait", "condition")) |>
+  dplyr::select(figure, panel, everything())
+
+condition_contrasts <- map_dfr(results, "condition_contrasts") |>
+  left_join(trait_figure_map, by = "trait") |>
+  dplyr::select(figure_panels, everything())
+
+pairwise_genotype <- map_dfr(results, "pairwise") |>
+  as_character_design() |>
+  left_join(panel_map, by = c("trait", "condition")) |>
+  dplyr::select(figure, panel, everything())
+
+cld_table <- map_dfr(results, "cld") |>
+  as_character_design() |>
+  left_join(panel_map, by = c("trait", "condition")) |>
+  dplyr::select(figure, panel, everything())
+
+descriptive_statistics <- map_dfr(results, "summary") |>
+  as_character_design() |>
+  left_join(panel_map, by = c("trait", "condition")) |>
+  dplyr::select(figure, panel, everything())
+
+cell_counts <- map_dfr(results, "n_per_cell") |>
+  as_character_design() |>
+  left_join(panel_map, by = c("trait", "condition")) |>
+  dplyr::select(figure, panel, everything())
+
+diagnostics <- map_dfr(results, "diagnostics") |>
+  left_join(trait_figure_map, by = "trait") |>
+  dplyr::select(figure_panels, everything())
+
+correlation_table <- correlation_stats |>
+  mutate(condition = as.character(condition)) |>
+  left_join(
+    panel_registry |>
+      filter(plot_type == "correlation") |>
+      dplyr::select(figure, panel, condition),
+    by = "condition"
+  ) |>
+  dplyr::select(figure, panel, everything())
+
+table_s8_readme <- tibble(
+  item = c(
+    "Title",
+    "Model",
+    "Variance structure",
+    "Inference",
+    "Correlation unit"
+  ),
+  description = c(
+    "Supplementary Table S7. Statistical results for plant growth, nitrogen status and allocation shown in Fig. 2 and Supplementary Figs. S6-S8.",
+    "Full-factorial Gaussian model: condition × stage × genotype.",
+    "Equal-variance and varIdent GLS models were compared using REML AIC; varIdent was retained when AIC improved by more than 2.",
+    "Joint tests and Tukey-adjusted genotype comparisons were calculated from the selected model using emmeans with mode = 'df.error'.",
+    "Pearson and Spearman correlations used individual matched biological replicates."
+  )
+)
+```
+
+```{r export-table-s8}
+table_s8_sheets <- list(
+  README = table_s8_readme,
+  Model_selection = model_selection,
+  Joint_global = joint_global,
+  Joint_condition = joint_condition,
+  Condition_contrasts = condition_contrasts,
+  Pairwise_genotype = pairwise_genotype,
+  CLD = cld_table,
+  Descriptive = descriptive_statistics,
+  Cell_counts = cell_counts,
+  Diagnostics = diagnostics,
+  Correlation = correlation_table,
+  Join_audit = join_audit
+)
+
+write_workbook(
+  table_s8_sheets,
+  file.path(
+    table_dir,
+    "TableS8_plant_physiology_statistics.xlsx"
+  )
+)
+```
+
+
+## 8. Output summary
+
+```{r output-summary}
+cat(
+  "Figures:\n", figure_dir, "\n\n",
+  "Tables and source data:\n", table_dir, "\n\n",
+  "Legends:\n", legend_path, "\n"
+)
+```
+
+## 9. Session information
+
+```{r session-info}
+sessionInfo()
+```

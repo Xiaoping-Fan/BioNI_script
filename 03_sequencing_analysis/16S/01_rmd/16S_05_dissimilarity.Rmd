@@ -1,0 +1,212 @@
+---
+title: "16S -- Community Dissimilarity"
+date: "`r Sys.Date()`"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    toc_depth: 3
+    number_sections: true
+    theme: flatly
+    code_folding: hide
+    highlight: tango
+    df_print: paged
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set( echo = TRUE, message = TRUE, warning = FALSE, out.width = "100%" )
+library(here)
+source(here::here("R", "config.R"))
+source(here::here("R", "utils.R"))
+
+library(tidyverse)
+library(ggh4x)
+
+paths <- get_paths("16S", "05_dissimilarity")
+differential_tables <- here::here("16S", "03_analysis", "04_differential", "tables")
+
+dir.create(paths$figures, recursive = TRUE, showWarnings = FALSE)
+dir.create(paths$tables, recursive = TRUE, showWarnings = FALSE)
+```
+
+# Overview
+
+This workflow calculates community dissimilarity from the mean ASV-level
+delta-CLR profiles exported by the corresponding differential-analysis Rmd.
+
+Two comparisons are retained:
+
+1. each high-BNI genotype versus Roelfs parent at the same developmental stage;
+2. all pairwise developmental-stage comparisons within each genotype.
+
+Pearson correlation is converted to dissimilarity as `1 - r`.
+
+# Parameters and helper functions
+
+```{r parameters-helpers}
+STAGE_PLANTED <- c("Tillering", "Stem_elongation", "Booting", "Flowering")
+
+GENO_PLANTED <- c("Roelfs_parent", "Roelfs_BNI", "Persia_44")
+
+HIGH_BNI_GENOTYPES <- c("Roelfs_BNI", "Persia_44")
+
+GENOTYPE_COLOURS <- c(
+  "Roelfs_parent" = "#fc8d62",
+  "Roelfs_BNI" = "#8da0cb",
+  "Persia_44" = "#66c2a5"
+)
+
+CONTRAST_LABELS <- c("Roelfs_BNI" = "Roelfs BNI vs Roelfs parent", "Persia_44" = "Persia 44 vs Roelfs parent")
+
+CONTRAST_COLOURS <- c("Roelfs BNI vs Roelfs parent" =
+                        GENOTYPE_COLOURS[["Roelfs_BNI"]],
+                      "Persia 44 vs Roelfs parent" =
+                        GENOTYPE_COLOURS[["Persia_44"]])
+
+STAGE_PAIR_LEVELS <- combn(
+  STAGE_PLANTED,
+  2,
+  FUN = function(x)
+    paste(x, collapse = " vs ")
+)
+
+display_label <- function(x) {
+  gsub("_", " ", x)
+}
+
+profile_correlation <- function(x, y) {
+  keep <- is.finite(x) & is.finite(y)
+  
+  if (sum(keep) < 3) {
+    return(tibble(
+      n_ASVs = sum(keep),
+      r = NA_real_,
+      dissimilarity = NA_real_
+    ))
+  }
+  
+  r <- suppressWarnings(cor(x[keep], y[keep], method = "pearson"))
+  
+  tibble(n_ASVs = sum(keep),
+         r = r,
+         dissimilarity = 1 - r)
+}
+```
+
+# Read mean delta-CLR profiles
+
+```{r read-profiles}
+profiles <- read.csv(file.path(differential_tables, "16S_mean_delta_CLR_profiles.csv"),
+                     check.names = FALSE) |>
+  mutate(genotype = as.character(genotype), stage = as.character(stage)) |>
+  filter(genotype %in% GENO_PLANTED, stage %in% STAGE_PLANTED)
+```
+
+# Dissimilarity between genotypes
+
+```{r between-genotypes}
+profiles_by_genotype <- profiles |>
+  select(ASV_ID, stage, genotype, mean_delta_CLR) |>
+  pivot_wider(names_from = genotype, values_from = mean_delta_CLR)
+
+between_genotypes <- crossing(stage = STAGE_PLANTED, high_BNI_genotype = HIGH_BNI_GENOTYPES) |>
+  mutate(statistics = map2(stage, high_BNI_genotype, function(stage_i, genotype_i) {
+    stage_data <- profiles_by_genotype |>
+      filter(stage == stage_i)
+    
+    profile_correlation(stage_data[[genotype_i]], stage_data[["Roelfs_parent"]])
+  })) |>
+  unnest(statistics) |>
+  mutate(
+    stage = factor(stage, levels = STAGE_PLANTED),
+    contrast = unname(CONTRAST_LABELS[high_BNI_genotype])
+  ) |>
+  select(stage, contrast, high_BNI_genotype, n_ASVs, r, dissimilarity)
+
+write.csv(
+  between_genotypes |>
+    mutate(stage = as.character(stage)),
+  file.path(
+    paths$tables,
+    "16S_community_dissimilarity_between_genotypes.csv"
+  ),
+  row.names = FALSE
+)
+```
+
+# Dissimilarity across developmental stages
+
+```{r across-stages}
+profiles_by_stage <- profiles |>
+  select(ASV_ID, genotype, stage, mean_delta_CLR) |>
+  pivot_wider(names_from = stage, values_from = mean_delta_CLR)
+
+stage_pairs <- combn(STAGE_PLANTED, 2, simplify = FALSE)
+
+across_stages <- crossing(genotype = GENO_PLANTED, pair_index = seq_along(stage_pairs)) |>
+  mutate(
+    stage_1 = map_chr(pair_index, ~ stage_pairs[[.x]][1]),
+    stage_2 = map_chr(pair_index, ~ stage_pairs[[.x]][2]),
+    statistics = pmap(list(genotype, stage_1, stage_2), function(genotype_i, stage_1_i, stage_2_i) {
+      genotype_data <- profiles_by_stage |>
+        filter(genotype == genotype_i)
+      
+      profile_correlation(genotype_data[[stage_1_i]], genotype_data[[stage_2_i]])
+    })
+  ) |>
+  unnest(statistics) |>
+  mutate(
+    genotype = factor(genotype, levels = GENO_PLANTED),
+    stage_pair = factor(paste(stage_1, "vs", stage_2), levels = STAGE_PAIR_LEVELS)
+  ) |>
+  select(genotype, stage_1, stage_2, stage_pair, n_ASVs, r, dissimilarity)
+
+write.csv(
+  across_stages |>
+    mutate(
+      genotype = as.character(genotype),
+      stage_pair = as.character(stage_pair)
+    ),
+  file.path(
+    paths$tables,
+    "16S_community_dissimilarity_across_stages.csv"
+  ),
+  row.names = FALSE
+)
+```
+
+# Figures
+
+```{r figures, fig.width=7, fig.height=3.5}
+between_genotype_plot <- ggplot(between_genotypes,
+                                aes(stage, dissimilarity, group = contrast, colour = contrast)) +
+  geom_line(linewidth = 0.25) +
+  geom_point(size = 1.2) +
+  scale_colour_manual(values = CONTRAST_COLOURS) +
+  scale_x_discrete(labels = display_label, drop = FALSE) +
+  scale_y_continuous(limits = c(0, 1), breaks = seq(0, 1, 0.25)) +
+  ggh4x::force_panelsizes( rows = grid::unit(3.5, "cm"), cols = grid::unit(3.5, "cm"))+
+  labs(
+    title = "16S community dissimilarity relative to Roelfs parent",
+    subtitle = "Mean delta-CLR profiles; Pearson r; dissimilarity = 1 - r",
+    x = NULL,
+    y = "ASV-level logFC dissimilarity",
+    colour = NULL
+  ) +
+  theme_microbiome(x_angle = 25)
+
+print(between_genotype_plot)
+save_figure(
+  between_genotype_plot,
+  paths$figures,
+  "16S_community_dissimilarity_between_genotypes",
+  width = 6,
+  height = 3.5
+)
+```
+
+# Session information
+
+```{r session-information}
+sessionInfo()
+```

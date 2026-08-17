@@ -1,0 +1,608 @@
+---
+title: "16S -- Beta Diversity"
+author: "Xiaoping Fan"
+date: "`r Sys.Date()`"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    toc_depth: 3
+    number_sections: true
+    theme: flatly
+    code_folding: hide
+    highlight: tango
+    df_print: paged
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = TRUE,
+  message = FALSE,
+  warning = FALSE,
+  out.width = "100%"
+)
+
+library(here)
+source(here::here("R", "config.R"))
+source(here::here("R", "utils.R"))
+
+paths <- get_paths("16S", "03_beta")
+input_dir <- here::here("16S", "00_input")
+qc_tables <- here::here("16S", "03_analysis", "01_QC", "tables")
+
+dir.create(paths$figures, recursive = TRUE, showWarnings = FALSE)
+dir.create(paths$tables, recursive = TRUE, showWarnings = FALSE)
+```
+
+# Overview
+
+This workflow performs independent PCoA and PERMANOVA analyses for
+Rhizosphere and Unplanted 16S communities. The contributions of genotype and
+developmental stage to the first two Rhizosphere PCoA axes are quantified by
+Type II ANOVA.
+
+Rows labelled as `Rhizosphere-Extended`, when present, are excluded before
+distance calculation.
+
+# Libraries and parameters
+
+```{r libraries-parameters}
+library(tidyverse)
+library(vegan)
+library(ape)
+library(ggh4x)
+library(car)
+
+STAGE_PLANTED <- c(
+  "Tillering", "Stem elongation", "Booting", "Flowering"
+)
+GENO_PLANTED <- c(
+  "Roelfs_parent", "Roelfs_BNI", "Persia_44"
+)
+GENO_ALL <- c(GENO_PLANTED, "Unplanted")
+COMP_LEVELS <- c("Rhizosphere", "Unplanted")
+
+GENO_COLS <- c(
+  "Roelfs_parent" = "#fc8d62",
+  "Roelfs_BNI" = "#8da0cb",
+  "Persia_44" = "#66c2a5",
+  "Unplanted" = "#e78ac3"
+)
+
+STAGE_SHAPES <- c(
+  "Tillering" = 21,
+  "Stem elongation" = 22,
+  "Booting" = 24,
+  "Flowering" = 23,
+  "Unplanted" = 21
+)
+
+PERMUTATIONS <- 999
+SEED <- 123
+PANEL_CM <- 3.5
+
+fmt_p <- function(p) {
+  ifelse(
+    p < 0.001,
+    "<0.001",
+    sprintf("%.3f", p)
+  )
+}
+
+fmt_r2 <- function(r2) {
+  sprintf("%.3f", r2)
+}
+
+build_permanova_label <- function(table, n) {
+  rows <- table |>
+    mutate(
+      text = sprintf(
+        "%s: R\u00b2=%s, p=%s",
+        Term,
+        fmt_r2(R2),
+        fmt_p(p)
+      )
+    ) |>
+    pull(text)
+
+  paste(
+    c(sprintf("PERMANOVA (n=%d)", n), rows),
+    collapse = "\n"
+  )
+}
+
+theme_ordination <- function(
+  base_size = 7,
+  legend_pos = "right"
+) {
+  theme_microbiome(
+    base_size = base_size,
+    x_angle = 0,
+    legend_pos = legend_pos
+  ) +
+    theme(
+      panel.border = element_rect(
+        colour = "black",
+        fill = NA,
+        linewidth = 0.2
+      ),
+      axis.line = element_blank()
+    )
+}
+```
+
+# Load and align data
+
+```{r load-align-data}
+asv_mat <- read.csv(
+  file.path(qc_tables, "asv_clean_final.csv"),
+  check.names = FALSE
+) |>
+  column_to_rownames("ASV_ID")
+
+meta <- read.csv(
+  file.path(input_dir, "metadata.csv"),
+  check.names = FALSE
+) |>
+  mutate(
+    sampleID = as.character(sampleID),
+    genotype = as.character(genotype),
+    stage = as.character(stage),
+    sampling_date = as.character(sampling_date),
+    replicate = as.character(replicate),
+    soil_compartment = case_when(
+      str_detect(tolower(soil_compartment), "extend") ~ NA_character_,
+      str_detect(tolower(soil_compartment), "rhizo") ~ "Rhizosphere",
+      TRUE ~ "Unplanted"
+    )
+  ) |>
+  filter(
+    !is.na(soil_compartment),
+    sampleID %in% colnames(asv_mat)
+  ) |>
+  mutate(
+    genotype = if_else(
+      soil_compartment == "Unplanted",
+      "Unplanted",
+      genotype
+    ),
+    stage_f = factor(
+      if_else(
+        soil_compartment == "Unplanted",
+        NA_character_,
+        stage
+      ),
+      levels = STAGE_PLANTED
+    ),
+    soil_compartment = factor(
+      soil_compartment,
+      levels = COMP_LEVELS
+    ),
+    genotype = factor(genotype, levels = GENO_ALL),
+    shape_code = if_else(
+      genotype == "Unplanted",
+      "Unplanted",
+      as.character(stage_f)
+    )
+  )
+
+asv_mat <- asv_mat[, meta$sampleID, drop = FALSE]
+stopifnot(all(colnames(asv_mat) == meta$sampleID))
+```
+
+# Bray-Curtis dissimilarity
+
+```{r bray-curtis}
+sample_matrix <- t(asv_mat)
+library_sizes <- rowSums(sample_matrix)
+keep_samples <- library_sizes > 0
+
+sample_matrix <- sample_matrix[
+  keep_samples,
+  ,
+  drop = FALSE
+]
+
+meta <- meta |>
+  filter(sampleID %in% rownames(sample_matrix)) |>
+  arrange(match(sampleID, rownames(sample_matrix)))
+
+write.csv(
+  tibble(
+    sampleID = names(library_sizes),
+    library_size = as.numeric(library_sizes),
+    retained = keep_samples
+  ),
+  file.path(paths$tables, "16S_library_size_QC.csv"),
+  row.names = FALSE
+)
+
+bray_matrix <- vegan::vegdist(
+  sample_matrix,
+  method = "bray"
+) |>
+  as.matrix()
+```
+
+# PCoA and PERMANOVA
+
+```{r pcoa-permanova}
+run_pcoa <- function(ids, k = 5) {
+  ids <- intersect(ids, rownames(bray_matrix))
+  distance <- as.dist(bray_matrix[ids, ids, drop = FALSE])
+  result <- ape::pcoa(distance)
+
+  k <- min(k, ncol(result$vectors))
+
+  scores <- result$vectors[, seq_len(k), drop = FALSE] |>
+    as.data.frame() |>
+    rownames_to_column("sampleID")
+
+  names(scores) <- gsub(
+    "^Axis\\.(\\d+)$",
+    "PC\\1",
+    names(scores)
+  )
+
+  variance <- setNames(
+    round(
+      100 * result$values$Relative_eig[1:3],
+      2
+    ),
+    paste0("PC", 1:3)
+  )
+
+  list(
+    scores = scores,
+    variance = variance,
+    distance = distance
+  )
+}
+
+run_permanova <- function(
+  distance,
+  metadata,
+  formula_string,
+  by = "terms"
+) {
+  set.seed(SEED)
+
+  vegan::adonis2(
+    as.formula(
+      paste("distance ~", formula_string)
+    ),
+    data = metadata,
+    permutations = PERMUTATIONS,
+    by = by
+  ) |>
+    as.data.frame() |>
+    rownames_to_column("Term") |>
+    filter(!Term %in% c("Residual", "Total")) |>
+    transmute(
+      Term,
+      Df,
+      F,
+      R2,
+      p = `Pr(>F)`
+    )
+}
+
+subset_ids <- list(
+  Rhizosphere = meta |>
+    filter(soil_compartment == "Rhizosphere") |>
+    pull(sampleID),
+  Unplanted = meta |>
+    filter(soil_compartment == "Unplanted") |>
+    pull(sampleID)
+)
+
+subset_pcoa <- map(
+  subset_ids,
+  run_pcoa
+)
+
+explained_variance <- imap_dfr(
+  subset_pcoa,
+  function(object, subset_name) {
+    tibble(
+      subset = subset_name,
+      n = nrow(object$scores),
+      PC1 = object$variance["PC1"],
+      PC2 = object$variance["PC2"],
+      PC3 = object$variance["PC3"]
+    )
+  }
+)
+
+permanova_results <- imap_dfr(
+  subset_pcoa,
+  function(object, subset_name) {
+    if (subset_name == "Rhizosphere") {
+      metadata <- meta |>
+        filter(
+          sampleID %in% rownames(as.matrix(object$distance)),
+          genotype %in% GENO_PLANTED,
+          !is.na(stage_f)
+        ) |>
+        droplevels()
+
+      run_permanova(
+        object$distance,
+        metadata,
+        "genotype * stage_f"
+      ) |>
+        mutate(
+          Term = dplyr::recode(
+            Term,
+            "stage_f" = "stage",
+            "genotype:stage_f" =
+              "genotype x stage"
+          ),
+          subset = subset_name,
+          n = nrow(metadata)
+        )
+    } else {
+      metadata <- meta |>
+        filter(
+          sampleID %in% rownames(as.matrix(object$distance)),
+          soil_compartment == "Unplanted"
+        ) |>
+        droplevels()
+
+      run_permanova(
+        object$distance,
+        metadata,
+        "stage",
+        by = "margin"
+      ) |>
+        mutate(
+          subset = subset_name,
+          n = nrow(metadata)
+        )
+    }
+  }
+)
+
+write.csv(
+  explained_variance,
+  file.path(
+    paths$tables,
+    "16S_PCoA_explained_variance.csv"
+  ),
+  row.names = FALSE
+)
+
+write.csv(
+  permanova_results,
+  file.path(
+    paths$tables,
+    "16S_PERMANOVA_community_profiles.csv"
+  ),
+  row.names = FALSE
+)
+```
+
+# PCoA figures
+
+```{r pcoa-figures, fig.width=7, fig.height=4}
+make_subset_plot <- function(subset_name) {
+  object <- subset_pcoa[[subset_name]]
+
+  plot_data <- object$scores |>
+    inner_join(meta, by = "sampleID")
+
+  x_label <- sprintf(
+    "PCo1 (%.1f%%)",
+    object$variance["PC1"]
+  )
+
+  y_label <- sprintf(
+    "PCo2 (%.1f%%)",
+    object$variance["PC2"]
+  )
+
+  permanova_table <- permanova_results |>
+    filter(subset == subset_name)
+
+  annotation <- build_permanova_label(
+    permanova_table |>
+      select(Term, R2, p),
+    permanova_table$n[1]
+  )
+
+  if (subset_name == "Unplanted") {
+    ggplot(plot_data, aes(PC1, PC2)) +
+      geom_point(
+        size = 2.7,
+        shape = 21,
+        colour = GENO_COLS[["Unplanted"]],
+        fill = "white",
+        alpha = 0.9,
+        stroke = 0.25
+      ) +
+      geom_text(
+        aes(label = stage),
+        size = 2,
+        colour = GENO_COLS[["Unplanted"]],
+        fontface = "bold"
+      ) +
+      annotate(
+        "text",
+        x = -Inf,
+        y = Inf,
+        label = annotation,
+        hjust = -0.05,
+        vjust = 1.1,
+        size = 2.8
+      ) +
+      scale_x_continuous(
+        expand = expansion(mult = 0.25)
+      ) +
+      scale_y_continuous(
+        expand = expansion(mult = 0.25)
+      ) +
+      ggh4x::force_panelsizes(
+        rows = grid::unit(PANEL_CM, "cm"),
+        cols = grid::unit(PANEL_CM, "cm")
+      ) +
+      coord_cartesian(clip = "off") +
+      labs(
+        title = subset_name,
+        x = x_label,
+        y = y_label
+      ) +
+      theme_ordination(legend_pos = "none")
+  } else {
+    ggplot(plot_data, aes(PC1, PC2)) +
+      geom_point(
+        aes(fill = genotype, shape = shape_code),
+        size = 2.7,
+        colour = "black",
+        alpha = 0.9,
+        stroke = 0.25
+      ) +
+      scale_fill_manual(
+        values = GENO_COLS[GENO_PLANTED],
+        name = "Genotype",
+        breaks = GENO_PLANTED
+      ) +
+      scale_shape_manual(
+        values = STAGE_SHAPES,
+        name = "Stage",
+        breaks = STAGE_PLANTED
+      ) +
+      guides(
+        fill = guide_legend(
+          order = 1,
+          override.aes = list(
+            shape = 21,
+            colour = "black",
+            size = 3,
+            stroke = 0.25
+          )
+        ),
+        shape = guide_legend(
+          order = 2,
+          override.aes = list(
+            fill = "black",
+            colour = "black",
+            size = 3,
+            stroke = 0.25
+          )
+        )
+      ) +
+      annotate(
+        "text",
+        x = -Inf,
+        y = Inf,
+        label = annotation,
+        hjust = -0.05,
+        vjust = 1.1,
+        size = 2
+      ) +
+      scale_x_continuous(
+        expand = expansion(mult = 0.25)
+      ) +
+      scale_y_continuous(
+        expand = expansion(mult = 0.25)
+      ) +
+      ggh4x::force_panelsizes(
+        rows = grid::unit(PANEL_CM, "cm"),
+        cols = grid::unit(PANEL_CM, "cm")
+      ) +
+      coord_cartesian(clip = "off") +
+      labs(
+        title = subset_name,
+        x = x_label,
+        y = y_label
+      ) +
+      theme_ordination()
+  }
+}
+
+rhizosphere_pcoa_plot <- make_subset_plot("Rhizosphere")
+unplanted_pcoa_plot <- make_subset_plot("Unplanted")
+
+print(rhizosphere_pcoa_plot)
+print(unplanted_pcoa_plot)
+
+save_figure(
+  rhizosphere_pcoa_plot,
+  paths$figures,
+  "16S_PCoA_Rhizosphere",
+  width = 4.5,
+  height = 4.5
+)
+
+save_figure(
+  unplanted_pcoa_plot,
+  paths$figures,
+  "16S_PCoA_Unplanted",
+  width = 4.5,
+  height = 4.5
+)
+```
+
+# Contributions to the Rhizosphere PCoA axes
+
+```{r axis-contributions}
+rhizosphere_scores <- subset_pcoa$Rhizosphere$scores |>
+  inner_join(meta, by = "sampleID") |>
+  filter(
+    genotype %in% GENO_PLANTED,
+    !is.na(stage_f)
+  )
+
+fit_axis <- function(axis_name) {
+  model <- lm(
+    as.formula(
+      paste(axis_name, "~ genotype + stage_f")
+    ),
+    data = rhizosphere_scores
+  )
+
+  table <- car::Anova(model, type = 2) |>
+    as.data.frame() |>
+    rownames_to_column("term")
+
+  total_sum_squares <- sum(table$`Sum Sq`, na.rm = TRUE)
+
+  table |>
+    filter(term %in% c("genotype", "stage_f")) |>
+    transmute(
+      axis = axis_name,
+      term = dplyr::recode(
+        term,
+        "stage_f" = "stage"
+      ),
+      df = Df,
+      sum_squares = `Sum Sq`,
+      variance_explained =
+        `Sum Sq` / total_sum_squares,
+      F = `F value`,
+      p = `Pr(>F)`
+    )
+}
+
+axis_contributions <- bind_rows(
+  fit_axis("PC1"),
+  fit_axis("PC2")
+)
+
+write.csv(
+  axis_contributions,
+  file.path(
+    paths$tables,
+    "16S_PCoA_axis_contributions.csv"
+  ),
+  row.names = FALSE
+)
+
+axis_contributions
+```
+
+# Session information
+
+```{r session-information}
+sessionInfo()
+```
