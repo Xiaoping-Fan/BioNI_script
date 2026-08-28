@@ -1,0 +1,6 @@
+condition,stage,genotype,pot_id,rep,BNI_index
+Hydroponics,Stem elongation,Persia_44,P_H_17,4,0.37960788
+Hydroponics,Stem elongation,Roelfs_parent,R_H_19,4,0.15664043
+Soil,Stem elongation,Persia_44,P_S_12,4,0.255931678
+Soil,Stem elongation,Roelfs_BNI,N_S_22,4,0.282038852
+Soil,Stem elongation,Roelfs_parent,R_S_22,4,0.089286268

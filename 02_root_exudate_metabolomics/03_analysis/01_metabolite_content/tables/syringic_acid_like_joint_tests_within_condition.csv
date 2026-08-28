@@ -1,0 +1,9 @@
+compound,model_type,p_stars,model term,condition,df1,df2,F.ratio,p.value
+syringic_acid_like,gls_varIdent,n.s.,stage,Soil,3,56,1.508,0.22249528607570107
+syringic_acid_like,gls_varIdent,***,stage,Hydroponics,3,56,6.972,4.5569269843231735e-4
+syringic_acid_like,gls_varIdent,***,genotype,Soil,2,56,21.441,1.21889326882377e-7
+syringic_acid_like,gls_varIdent,n.s.,genotype,Hydroponics,2,56,0.068,0.9342613517928597
+syringic_acid_like,gls_varIdent,***,stage:genotype,Soil,6,56,6.112,5.669629680567392e-5
+syringic_acid_like,gls_varIdent,n.s.,stage:genotype,Hydroponics,6,56,1.501,0.19464941442931924
+syringic_acid_like,gls_varIdent,,(confounded),Soil,0,56,NA,NA
+syringic_acid_like,gls_varIdent,,(confounded),Hydroponics,0,56,NA,NA

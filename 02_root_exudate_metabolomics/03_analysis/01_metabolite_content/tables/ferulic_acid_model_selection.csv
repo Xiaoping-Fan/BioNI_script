@@ -1,0 +1,2 @@
+compound,n,model_type,formula,variance_group,AIC_equal,AIC_varIdent
+ferulic_acid,87,gls_varIdent,value ~ condition * stage * genotype,condition_stage,960.3635436783705,924.1920139139127

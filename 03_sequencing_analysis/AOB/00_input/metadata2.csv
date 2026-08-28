@@ -1,0 +1,117 @@
+sampleID,sampling_date,genotype,Pot_ID,replicate,stage,soil_compartment,Gene,concentration,260_280,260_230
+B001,20240610,Unplanted,C_S_1,1,T1,Unplanted,AOB-amoA,33.36,1.78,1.97
+B002,20240610,Unplanted,C_S_2,2,T1,Unplanted,AOB-amoA,48.8,1.88,2.07
+B003,20240610,Unplanted,C_S_3,3,T1,Unplanted,AOB-amoA,48.55,1.8,2
+B004,20240610,Unplanted,C_S_4,4,T1,Unplanted,AOB-amoA,47.05,1.83,1.89
+B005,20240621,Unplanted,C_S_5,1,T2,Unplanted,AOB-amoA,44.56,1.88,1.9
+B006,20240621,Unplanted,C_S_6,2,T2,Unplanted,AOB-amoA,45.95,1.76,1.86
+B007,20240621,Unplanted,C_S_7,3,T2,Unplanted,AOB-amoA,36.42,1.86,1.97
+B008,20240621,Unplanted,C_S_8,4,T2,Unplanted,AOB-amoA,38.54,1.82,1.79
+B009,20240623,Unplanted,C_S_9,1,T3,Unplanted,AOB-amoA,33.79,1.83,1.8
+B010,20240623,Unplanted,C_S_10,2,T3,Unplanted,AOB-amoA,34.28,1.86,1.96
+B011,20240623,Unplanted,C_S_11,3,T3,Unplanted,AOB-amoA,38.59,1.81,1.93
+B012,20240623,Unplanted,C_S_12,4,T3,Unplanted,AOB-amoA,37.6,1.9,1.81
+B013,20240625,Unplanted,C_S_13,1,T4,Unplanted,AOB-amoA,36.86,1.86,1.85
+B014,20240625,Unplanted,C_S_14,2,T4,Unplanted,AOB-amoA,29.07,1.9,1.82
+B015,20240625,Unplanted,C_S_15,3,T4,Unplanted,AOB-amoA,30.29,1.73,1.57
+B016,20240625,Unplanted,C_S_16,4,T4,Unplanted,AOB-amoA,24.67,1.8,1.69
+B017,20240702,Unplanted,C_S_17,1,T5,Unplanted,AOB-amoA,25.03,1.89,1.76
+B018,20240702,Unplanted,C_S_18,2,T5,Unplanted,AOB-amoA,28.46,1.83,1.65
+B019,20240702,Unplanted,C_S_19,3,T5,Unplanted,AOB-amoA,27.89,1.76,1.62
+B020,20240702,Unplanted,C_S_20,4,T5,Unplanted,AOB-amoA,37.96,1.89,2.02
+B021,20240717,Unplanted,C_S_21,1,T6,Unplanted,AOB-amoA,39.52,1.82,1.98
+B022,20240717,Unplanted,C_S_22,2,T6,Unplanted,AOB-amoA,26.95,1.9,1.83
+B023,20240717,Unplanted,C_S_23,3,T6,Unplanted,AOB-amoA,24.83,1.81,1.62
+B024,20240717,Unplanted,C_S_24,4,T6,Unplanted,AOB-amoA,22.47,1.85,1.76
+B025,20240610,Persia_44,P_S_02,1,Tillering,Rhizosphere-Extended,AOB-amoA,69.58,1.91,2.06
+B026,20240610,Persia_44,P_S_10,2,Tillering,Rhizosphere-Extended,AOB-amoA,55.65,1.87,1.92
+B027,20240610,Persia_44,P_S_16,3,Tillering,Rhizosphere-Extended,AOB-amoA,55.66,1.9,1.99
+B028,20240610,Persia_44,P_S_17,4,Tillering,Rhizosphere-Extended,AOB-amoA,57.49,1.84,1.93
+B029,20240623,Persia_44,P_S_01,1,Stem elongation,Rhizosphere-Extended,AOB-amoA,61.48,1.9,1.95
+B030,20240623,Persia_44,P_S_04,2,Stem elongation,Rhizosphere-Extended,AOB-amoA,75.61,1.9,2.2
+B031,20240623,Persia_44,P_S_11,3,Stem elongation,Rhizosphere-Extended,AOB-amoA,85.53,1.92,2.03
+B032,20240623,Persia_44,P_S_12,4,Stem elongation,Rhizosphere-Extended,AOB-amoA,48.04,1.79,1.83
+B033,20240621,Persia_44,P_S_03,1,Booting,Rhizosphere-Extended,AOB-amoA,77.52,1.88,2.19
+B034,20240621,Persia_44,P_S_06,2,Booting,Rhizosphere-Extended,AOB-amoA,58,1.86,1.94
+B035,20240621,Persia_44,P_S_08,3,Booting,Rhizosphere-Extended,AOB-amoA,32.33,1.75,1.35
+B036,20240621,Persia_44,P_S_19,4,Booting,Rhizosphere-Extended,AOB-amoA,31.87,1.72,1.87
+B037,20240702,Persia_44,P_S_05,1,Flowering,Rhizosphere-Extended,AOB-amoA,61.39,1.81,2.01
+B038,20240702,Persia_44,P_S_21,2,Flowering,Rhizosphere-Extended,AOB-amoA,41.67,1.73,1.8
+B039,20240702,Persia_44,P_S_22,3,Flowering,Rhizosphere-Extended,AOB-amoA,55.66,1.84,2.06
+B040,20240610,Roelfs_parent,R_S_02,1,Tillering,Rhizosphere-Extended,AOB-amoA,64.59,1.99,2.19
+B041,20240610,Roelfs_parent,R_S_04,2,Tillering,Rhizosphere-Extended,AOB-amoA,71.82,1.96,2.11
+B042,20240610,Roelfs_parent,R_S_07,3,Tillering,Rhizosphere-Extended,AOB-amoA,56.71,2,2.19
+B043,20240610,Roelfs_parent,R_S_15,4,Tillering,Rhizosphere-Extended,AOB-amoA,96.53,1.96,2.2
+B044,20240621,Roelfs_parent,R_S_05,1,Stem elongation,Rhizosphere-Extended,AOB-amoA,73.62,1.97,2.09
+B045,20240621,Roelfs_parent,R_S_12,2,Stem elongation,Rhizosphere-Extended,AOB-amoA,65.71,2.05,2.04
+B046,20240621,Roelfs_parent,R_S_17,3,Stem elongation,Rhizosphere-Extended,AOB-amoA,89.07,1.95,2.12
+B047,20240621,Roelfs_parent,R_S_22,4,Stem elongation,Rhizosphere-Extended,AOB-amoA,79.04,1.98,2.1
+B048,20240623,Roelfs_parent,R_S_08,1,Booting,Rhizosphere-Extended,AOB-amoA,65.21,1.94,2.17
+B049,20240623,Roelfs_parent,R_S_13,2,Booting,Rhizosphere-Extended,AOB-amoA,42.67,2.08,1.86
+B050,20240623,Roelfs_parent,R_S_20,3,Booting,Rhizosphere-Extended,AOB-amoA,47.01,2.05,2.04
+B051,20240623,Roelfs_parent,R_S_21,4,Booting,Rhizosphere-Extended,AOB-amoA,51.83,2.02,2.2
+B052,20240717,Roelfs_parent,R_S_01,1,Flowering,Rhizosphere-Extended,AOB-amoA,53.98,2.03,2.15
+B053,20240717,Roelfs_parent,R_S_03,2,Flowering,Rhizosphere-Extended,AOB-amoA,52.93,1.98,1.99
+B054,20240717,Roelfs_parent,R_S_11,3,Flowering,Rhizosphere-Extended,AOB-amoA,42.91,2.05,2.09
+B055,20240610,Roelfs_BNI,N_S_07,1,Tillering,Rhizosphere-Extended,AOB-amoA,65.21,1.97,2.16
+B056,20240610,Roelfs_BNI,N_S_10,2,Tillering,Rhizosphere-Extended,AOB-amoA,60.99,1.96,2.11
+B057,20240610,Roelfs_BNI,N_S_11,3,Tillering,Rhizosphere-Extended,AOB-amoA,89.47,1.97,2.2
+B058,20240610,Roelfs_BNI,N_S_17,4,Tillering,Rhizosphere-Extended,AOB-amoA,49.46,1.9,2.03
+B059,20240625,Roelfs_BNI,N_S_15,1,Stem elongation,Rhizosphere-Extended,AOB-amoA,66.11,1.94,2.1
+B060,20240625,Roelfs_BNI,N_S_19,2,Stem elongation,Rhizosphere-Extended,AOB-amoA,49.69,2.03,1.98
+B061,20240625,Roelfs_BNI,N_S_21,3,Stem elongation,Rhizosphere-Extended,AOB-amoA,83.22,1.98,2.21
+B062,20240625,Roelfs_BNI,N_S_22,4,Stem elongation,Rhizosphere-Extended,AOB-amoA,24.87,1.95,1.85
+B063,20240702,Roelfs_BNI,N_S_02,1,Booting,Rhizosphere-Extended,AOB-amoA,47,1.92,2.08
+B064,20240702,Roelfs_BNI,N_S_05,2,Booting,Rhizosphere-Extended,AOB-amoA,99.48,1.9,2.04
+B065,20240702,Roelfs_BNI,N_S_14,3,Booting,Rhizosphere-Extended,AOB-amoA,82.55,1.91,2.12
+B066,20240702,Roelfs_BNI,N_S_20,4,Booting,Rhizosphere-Extended,AOB-amoA,48.44,1.89,2.12
+B067,20240717,Roelfs_BNI,N_S_04,1,Flowering,Rhizosphere-Extended,AOB-amoA,62.62,1.94,2.01
+B068,20240717,Roelfs_BNI,N_S_06,2,Flowering,Rhizosphere-Extended,AOB-amoA,21.39,1.94,1.65
+B069,20240717,Roelfs_BNI,N_S_08,3,Flowering,Rhizosphere-Extended,AOB-amoA,52.02,1.93,2.07
+B070,20240717,Roelfs_BNI,N_S_18,4,Flowering,Rhizosphere-Extended,AOB-amoA,58.51,2,2
+B071,20240610,Persia_44,P_S_02,1,Tillering,Rhizosphere,AOB-amoA,32.97,1.94,2.11
+B072,20240610,Persia_44,P_S_10,2,Tillering,Rhizosphere,AOB-amoA,89.26,1.93,2.21
+B073,20240610,Persia_44,P_S_16,3,Tillering,Rhizosphere,AOB-amoA,63.46,1.91,2.11
+B074,20240610,Persia_44,P_S_17,4,Tillering,Rhizosphere,AOB-amoA,95.93,1.95,2.15
+B075,20240623,Persia_44,P_S_01,1,Stem elongation,Rhizosphere,AOB-amoA,85.75,1.89,2.04
+B076,20240623,Persia_44,P_S_04,2,Stem elongation,Rhizosphere,AOB-amoA,74.19,1.85,2.04
+B077,20240623,Persia_44,P_S_11,3,Stem elongation,Rhizosphere,AOB-amoA,77.16,1.92,2
+B078,20240623,Persia_44,P_S_12,4,Stem elongation,Rhizosphere,AOB-amoA,76.57,1.89,2.06
+B079,20240621,Persia_44,P_S_03,1,Booting,Rhizosphere,AOB-amoA,79.92,1.92,2.04
+B080,20240621,Persia_44,P_S_06,2,Booting,Rhizosphere,AOB-amoA,83.27,1.94,1.99
+B081,20240621,Persia_44,P_S_08,3,Booting,Rhizosphere,AOB-amoA,72.61,1.96,2.13
+B082,20240621,Persia_44,P_S_19,4,Booting,Rhizosphere,AOB-amoA,65.49,1.96,2.07
+B083,20240702,Persia_44,P_S_05,1,Flowering,Rhizosphere,AOB-amoA,64.6,1.91,2.06
+B084,20240702,Persia_44,P_S_21,2,Flowering,Rhizosphere,AOB-amoA,49.24,1.92,1.98
+B085,20240702,Persia_44,P_S_22,3,Flowering,Rhizosphere,AOB-amoA,62.42,1.94,2.07
+B086,20240610,Roelfs_parent,R_S_02,1,Tillering,Rhizosphere,AOB-amoA,65.64,1.91,2.13
+B087,20240610,Roelfs_parent,R_S_04,2,Tillering,Rhizosphere,AOB-amoA,53.13,1.93,1.94
+B088,20240610,Roelfs_parent,R_S_07,3,Tillering,Rhizosphere,AOB-amoA,77.73,1.96,2.13
+B089,20240610,Roelfs_parent,R_S_15,4,Tillering,Rhizosphere,AOB-amoA,87.2,1.89,2.15
+B090,20240621,Roelfs_parent,R_S_05,1,Stem elongation,Rhizosphere,AOB-amoA,77.31,1.9,2.11
+B091,20240621,Roelfs_parent,R_S_12,2,Stem elongation,Rhizosphere,AOB-amoA,106.16,1.91,2.23
+B092,20240621,Roelfs_parent,R_S_17,3,Stem elongation,Rhizosphere,AOB-amoA,92.38,1.94,2.12
+B093,20240621,Roelfs_parent,R_S_22,4,Stem elongation,Rhizosphere,AOB-amoA,80.28,1.87,2.06
+B094,20240623,Roelfs_parent,R_S_08,1,Booting,Rhizosphere,AOB-amoA,58.98,1.83,2.08
+B095,20240623,Roelfs_parent,R_S_13,2,Booting,Rhizosphere,AOB-amoA,61.57,1.88,2.12
+B096,20240623,Roelfs_parent,R_S_20,3,Booting,Rhizosphere,AOB-amoA,61.68,1.86,2.18
+B097,20240623,Roelfs_parent,R_S_21,4,Booting,Rhizosphere,AOB-amoA,69.89,1.89,2.01
+B098,20240717,Roelfs_parent,R_S_01,1,Flowering,Rhizosphere,AOB-amoA,56.05,1.86,2.06
+B099,20240717,Roelfs_parent,R_S_03,2,Flowering,Rhizosphere,AOB-amoA,77.83,1.88,2.11
+B100,20240717,Roelfs_parent,R_S_11,3,Flowering,Rhizosphere,AOB-amoA,57.74,1.86,2.03
+B101,20240610,Roelfs_BNI,N_S_07,1,Tillering,Rhizosphere,AOB-amoA,35.93,1.89,1.88
+B102,20240610,Roelfs_BNI,N_S_10,2,Tillering,Rhizosphere,AOB-amoA,109.71,1.89,2.11
+B103,20240610,Roelfs_BNI,N_S_11,3,Tillering,Rhizosphere,AOB-amoA,90.98,1.97,2.1
+B104,20240610,Roelfs_BNI,N_S_17,4,Tillering,Rhizosphere,AOB-amoA,103.92,1.95,2.04
+B105,20240625,Roelfs_BNI,N_S_15,1,Stem elongation,Rhizosphere,AOB-amoA,96.11,1.92,2.05
+B106,20240625,Roelfs_BNI,N_S_19,2,Stem elongation,Rhizosphere,AOB-amoA,95.23,1.92,2.12
+B107,20240625,Roelfs_BNI,N_S_21,3,Stem elongation,Rhizosphere,AOB-amoA,102.19,1.97,2.1
+B108,20240625,Roelfs_BNI,N_S_22,4,Stem elongation,Rhizosphere,AOB-amoA,104.14,1.9,2.02
+B109,20240702,Roelfs_BNI,N_S_02,1,Booting,Rhizosphere,AOB-amoA,113.46,1.91,2.08
+B110,20240702,Roelfs_BNI,N_S_05,2,Booting,Rhizosphere,AOB-amoA,95.69,1.92,2.11
+B111,20240702,Roelfs_BNI,N_S_14,3,Booting,Rhizosphere,AOB-amoA,90.83,1.9,2.07
+B112,20240702,Roelfs_BNI,N_S_20,4,Booting,Rhizosphere,AOB-amoA,89.71,1.87,2.05
+B113,20240717,Roelfs_BNI,N_S_04,1,Flowering,Rhizosphere,AOB-amoA,66.64,1.92,2.04
+B114,20240717,Roelfs_BNI,N_S_06,2,Flowering,Rhizosphere,AOB-amoA,77.3,1.96,2.08
+B115,20240717,Roelfs_BNI,N_S_08,3,Flowering,Rhizosphere,AOB-amoA,87.5,1.91,1.98
+B116,20240717,Roelfs_BNI,N_S_18,4,Flowering,Rhizosphere,AOB-amoA,86.66,1.87,1.97

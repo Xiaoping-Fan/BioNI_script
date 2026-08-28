@@ -1,0 +1,9 @@
+compound,model_type,p_stars,model term,condition,df1,df2,F.ratio,p.value
+DIBOA,gls_equal_variance,n.s.,stage,Soil,3,63,0.002,0.9998390792527994
+DIBOA,gls_equal_variance,**,stage,Hydroponics,3,63,5.13,0.00307955557928131
+DIBOA,gls_equal_variance,n.s.,genotype,Soil,2,63,0.002,0.9976776343021687
+DIBOA,gls_equal_variance,.,genotype,Hydroponics,2,63,2.703,0.07480660091758291
+DIBOA,gls_equal_variance,n.s.,stage:genotype,Soil,6,63,0.004,0.9999996994874838
+DIBOA,gls_equal_variance,*,stage:genotype,Hydroponics,6,63,2.994,0.01226568741580001
+DIBOA,gls_equal_variance,,(confounded),Soil,0,63,NA,NA
+DIBOA,gls_equal_variance,,(confounded),Hydroponics,0,63,NA,NA

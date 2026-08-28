@@ -1,0 +1,25 @@
+condition,stage,genotype,n_raw,n_model,n_removed
+Hydroponics,Booting,Persia_44,3,3,0
+Hydroponics,Booting,Roelfs_BNI,4,4,0
+Hydroponics,Booting,Roelfs_parent,4,4,0
+Hydroponics,Flowering,Persia_44,4,4,0
+Hydroponics,Flowering,Roelfs_BNI,4,4,0
+Hydroponics,Flowering,Roelfs_parent,4,4,0
+Hydroponics,Stem elongation,Persia_44,4,3,1
+Hydroponics,Stem elongation,Roelfs_BNI,3,3,0
+Hydroponics,Stem elongation,Roelfs_parent,4,3,1
+Hydroponics,Tillering,Persia_44,4,4,0
+Hydroponics,Tillering,Roelfs_BNI,4,4,0
+Hydroponics,Tillering,Roelfs_parent,4,4,0
+Soil,Booting,Persia_44,4,4,0
+Soil,Booting,Roelfs_BNI,4,4,0
+Soil,Booting,Roelfs_parent,4,4,0
+Soil,Flowering,Persia_44,3,3,0
+Soil,Flowering,Roelfs_BNI,4,4,0
+Soil,Flowering,Roelfs_parent,3,3,0
+Soil,Stem elongation,Persia_44,4,3,1
+Soil,Stem elongation,Roelfs_BNI,4,3,1
+Soil,Stem elongation,Roelfs_parent,4,3,1
+Soil,Tillering,Persia_44,4,4,0
+Soil,Tillering,Roelfs_BNI,4,4,0
+Soil,Tillering,Roelfs_parent,4,4,0

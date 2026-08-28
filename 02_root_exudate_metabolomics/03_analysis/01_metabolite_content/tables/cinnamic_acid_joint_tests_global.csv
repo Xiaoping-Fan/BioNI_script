@@ -1,0 +1,9 @@
+compound,model_type,p_stars,model term,df1,df2,F.ratio,p.value
+cinnamic_acid,gls_varIdent,*,condition,1,56,4.923,0.030569784618847885
+cinnamic_acid,gls_varIdent,***,stage,3,56,14.186,5.430930348608522e-7
+cinnamic_acid,gls_varIdent,n.s.,genotype,2,56,0.6,0.5523853605607425
+cinnamic_acid,gls_varIdent,*,condition:stage,3,56,3.531,0.020458402313997752
+cinnamic_acid,gls_varIdent,n.s.,condition:genotype,2,56,1.16,0.321026865012637
+cinnamic_acid,gls_varIdent,n.s.,stage:genotype,6,56,0.279,0.9445308312584078
+cinnamic_acid,gls_varIdent,n.s.,condition:stage:genotype,6,56,1.529,0.1855756861976483
+cinnamic_acid,gls_varIdent,,(confounded),0,56,NA,NA

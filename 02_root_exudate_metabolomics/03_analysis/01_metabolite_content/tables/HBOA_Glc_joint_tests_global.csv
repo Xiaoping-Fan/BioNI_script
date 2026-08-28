@@ -1,0 +1,9 @@
+compound,model_type,p_stars,model term,df1,df2,F.ratio,p.value
+HBOA_Glc,gls_equal_variance,**,condition,1,63,9.025,0.0038181577753486863
+HBOA_Glc,gls_equal_variance,n.s.,stage,3,63,0.852,0.47093534015560445
+HBOA_Glc,gls_equal_variance,n.s.,genotype,2,63,1.97,0.14798344675939176
+HBOA_Glc,gls_equal_variance,n.s.,condition:stage,3,63,0.923,0.4348030651918535
+HBOA_Glc,gls_equal_variance,n.s.,condition:genotype,2,63,2.275,0.1111516338744129
+HBOA_Glc,gls_equal_variance,n.s.,stage:genotype,6,63,1.044,0.40588579348873816
+HBOA_Glc,gls_equal_variance,n.s.,condition:stage:genotype,6,63,1.009,0.42771872464188404
+HBOA_Glc,gls_equal_variance,,(confounded),0,63,NA,NA

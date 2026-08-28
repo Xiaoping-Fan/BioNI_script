@@ -1,0 +1,222 @@
+
+```{r boxplot2}
+# ============================================================
+# 0. Packages
+# ============================================================
+library(dplyr)
+library(tidyr)
+library(purrr)
+library(ggplot2)
+library(readr)
+library(car)
+library(emmeans)
+library(multcomp)
+library(ggh4x)
+library(stringr)
+
+# ============================================================
+# 1. Load trait definitions (USER-DEFINED)
+# ============================================================
+source("R/02_traits_definition.R")
+
+# ============================================================
+# 2. Global settings
+# ============================================================
+line_levels  <- c("Roelfs_parent", "Roelfs_BNI", "Persia_44")
+stage_levels <- c("Tillering", "Stem elongation", "Booting", "Flowering")
+system_levels <- c("Soil", "Hydroponics")
+
+line_colors <- c(
+  "Roelfs_parent" = "#fc8d62",
+  "Roelfs_BNI"    = "#8da0cb",
+  "Persia_44"     = "#66c2a5"
+)
+
+fig_root  <- "results/figures/boxplot_stats"
+stats_root <- "results/stats/boxplot_stats"
+dir.create(fig_root, recursive = TRUE, showWarnings = FALSE)
+dir.create(stats_root, recursive = TRUE, showWarnings = FALSE)
+
+# ============================================================
+# 3. Utility functions (as you specified)
+# ============================================================
+p_to_stars <- function(p) {
+  dplyr::case_when(
+    is.na(p)  ~ "",
+    p < 0.001 ~ "***",
+    p < 0.01  ~ "**",
+    p < 0.05  ~ "*",
+    p < 0.1   ~ ".",
+    TRUE      ~ "n.s."
+  )
+}
+
+trait_ylim <- function(df, trait) {
+  ymax <- max(df[[trait]], na.rm = TRUE)
+  if (!is.finite(ymax)) ymax <- 1
+  c(0, ymax * 1.08)
+}
+
+smart_ylim <- function(df, trait) {
+  ymin <- min(df[[trait]], na.rm = TRUE)
+  ymax <- max(df[[trait]], na.rm = TRUE)
+  ymin_final <- ifelse(ymin >= 0, 0, ymin * 1.05)
+  ymax_final <- ymax * 1.08
+  c(ymin_final, ymax_final)
+}
+
+# ============================================================
+# 4. Growth system standardisation
+# ============================================================
+standardize_growth_system <- function(x) {
+  x1 <- str_to_lower(str_trim(as.character(x)))
+  case_when(
+    x1 %in% c("soil") ~ "Soil",
+    x1 %in% c("hydroponics", "hydroponic", "hydropon", "hydro") ~ "Hydroponics",
+    TRUE ~ NA_character_
+  )
+}
+
+# ============================================================
+# 5. Core workflow for ONE trait
+# ============================================================
+run_one_trait <- function(df, trait) {
+  
+  message("▶ Processing trait: ", trait)
+  
+  # ---- prepare data ----
+  dat <- df %>%
+    mutate(
+      growth_system_raw = growth_system,
+      growth_system = standardize_growth_system(growth_system),
+      growth_system = factor(growth_system, levels = system_levels),
+      line  = factor(line,  levels = line_levels),
+      stage = factor(stage, levels = stage_levels),
+      value = .data[[trait]]
+    ) %>%
+    filter(!is.na(value))
+  
+  # ---- sanity check ----
+  bad_sys <- dat %>% filter(is.na(growth_system)) %>% distinct(growth_system_raw)
+  if (nrow(bad_sys) > 0) {
+    stop("Unrecognised growth_system values for trait ", trait, ": ",
+         paste(bad_sys$growth_system_raw, collapse = ", "))
+  }
+  
+  # ============================================================
+  # (i) Global 3-way ANOVA
+  # ============================================================
+  m3 <- lm(value ~ growth_system * stage * line, data = dat)
+  a2 <- car::Anova(m3, type = 2)
+  
+  term_map <- c(
+    "System"      = "growth_system",
+    "Stage"       = "stage",
+    "Line"        = "line",
+    "S × St"      = "growth_system:stage",
+    "S × L"       = "growth_system:line",
+    "St × L"      = "stage:line",
+    "3-way"       = "growth_system:stage:line"
+  )
+  
+  labels_3way <- {
+    df_a <- as.data.frame(a2)
+    df_a$Term <- rownames(df_a)
+    pcol <- grep("Pr", names(df_a), value = TRUE)
+    map2_chr(names(term_map), unname(term_map), ~{
+      r <- df_a[df_a$Term == .y, , drop = FALSE]
+      if (nrow(r) == 0) paste0(.x, ": NA")
+      else paste0(.x, ": ", p_to_stars(r[[pcol]]))
+    })
+  }
+  label_text <- paste(labels_3way, collapse = "   ")
+  
+  # ============================================================
+  # (iii) One-way ANOVA within system × stage (core result)
+  # ============================================================
+  cld_df <- dat %>%
+    group_by(growth_system, stage) %>%
+    group_modify(~ {
+      if (n_distinct(.x$line) < 2) {
+        tibble(line = unique(.x$line), cld = "a")
+      } else {
+        m <- lm(value ~ line, data = .x)
+        emm <- emmeans(m, "line")
+        as.data.frame(multcomp::cld(emm, Letters = "abc", adjust = "tukey")) %>%
+          transmute(line, cld = gsub(" ", "", .group))
+      }
+    }) %>%
+    ungroup()
+  
+  cld_pos <- dat %>%
+    group_by(growth_system, stage, line) %>%
+    summarise(y = quantile(value, 0.95, na.rm = TRUE), .groups = "drop") %>%
+    left_join(cld_df, by = c("growth_system", "stage", "line"))
+  
+  # ============================================================
+  # Plot
+  # ============================================================
+  ylim_use <- smart_ylim(dat, "value")
+  
+  p <- ggplot(dat, aes(x = line, y = value, fill = line)) +
+    geom_boxplot(width = 0.65, outlier.shape = NA, alpha = 0.25) +
+    geom_point(aes(colour = line),
+               position = position_jitter(width = 0.12),
+               size = 1.5, alpha = 0.7, show.legend = FALSE) +
+    geom_text(data = cld_pos,
+              aes(x = line, y = y, label = cld),
+              vjust = -0.4, size = 3.2, inherit.aes = FALSE) +
+    ggh4x::facet_grid2(
+      growth_system ~ stage,
+      scales = "free_y",
+      axes = "all",
+      remove_labels = "x"
+    ) +
+    scale_fill_manual(values = scales::alpha(line_colors, 0.25),
+                      limits = line_levels, drop = FALSE) +
+    scale_colour_manual(values = line_colors,
+                        limits = line_levels, drop = FALSE) +
+    coord_cartesian(ylim = ylim_use) +
+    labs(title = trait, x = "Wheat line", y = trait) +
+    theme_classic(base_size = 11) +
+    theme(
+      strip.background = element_rect(fill = "grey90"),
+      strip.text = element_text(face = "bold")
+    ) +
+    annotate("text",
+             x = -Inf, y = Inf,
+             label = label_text,
+             hjust = -0.02, vjust = 1.2,
+             size = 3)
+  
+  # ============================================================
+  # Save
+  # ============================================================
+  cat_dir <- file.path(fig_root, classify_trait_category(trait))
+  dir.create(cat_dir, recursive = TRUE, showWarnings = FALSE)
+  
+  ggsave(file.path(cat_dir, paste0(trait, "_boxplot.png")),
+         p, width = 12, height = 6.5, dpi = 320)
+  ggsave(file.path(cat_dir, paste0(trait, "_boxplot.pdf")),
+         p, width = 12, height = 6.5, device = cairo_pdf)
+  
+  invisible(p)
+}
+
+# ============================================================
+# 6. Load data, rename method → growth_system, backup
+# ============================================================
+df_raw <- read_csv("data/02_clean/final_data_for_analysis.csv",
+                   show_col_types = FALSE) %>%
+  rename(growth_system = method)
+
+write_csv(
+  df_raw,
+  "data/02_clean/final_data_for_analysis_growth_system.csv"
+)
+
+# ============================================================
+# 7. Run all traits
+# ============================================================
+walk(traits, ~ run_one_trait(df_raw, .x))
+````

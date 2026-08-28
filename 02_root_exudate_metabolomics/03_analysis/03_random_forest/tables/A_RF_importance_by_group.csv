@@ -1,0 +1,201 @@
+feature,importance_perm,part,unit,condition,stage,n_samples
+ferulic_acid,5.706197766628241e-4,A,Hydroponics__Booting,Hydroponics,Booting,11
+DIMBOA-Glc,4.4416670002662566e-4,A,Hydroponics__Booting,Hydroponics,Booting,11
+salicylic_acid,2.525503923103504e-4,A,Hydroponics__Booting,Hydroponics,Booting,11
+AMPO,1.6978822882668504e-4,A,Hydroponics__Booting,Hydroponics,Booting,11
+syringic_acid,1.2878118342338695e-4,A,Hydroponics__Booting,Hydroponics,Booting,11
+"3,4-dihydroxybenzoic_acid",1.0190686409050075e-4,A,Hydroponics__Booting,Hydroponics,Booting,11
+APO,9.965513270810611e-5,A,Hydroponics__Booting,Hydroponics,Booting,11
+4-hydroxy_benzoic_acid,8.256619743531424e-5,A,Hydroponics__Booting,Hydroponics,Booting,11
+chlorogenic_acid,7.616850234736e-5,A,Hydroponics__Booting,Hydroponics,Booting,11
+vanillic_acid,6.8376627391938e-5,A,Hydroponics__Booting,Hydroponics,Booting,11
+BOA,5.86032685718621e-5,A,Hydroponics__Booting,Hydroponics,Booting,11
+HBOA-Glc,5.580872265328235e-5,A,Hydroponics__Booting,Hydroponics,Booting,11
+DIMBOA,3.993217916052644e-5,A,Hydroponics__Booting,Hydroponics,Booting,11
+coumaric_acid,2.6283654163943072e-5,A,Hydroponics__Booting,Hydroponics,Booting,11
+HMBOA-Glc,1.1342722591884458e-5,A,Hydroponics__Booting,Hydroponics,Booting,11
+DIBOA-Glc,5.4731827312402555e-6,A,Hydroponics__Booting,Hydroponics,Booting,11
+HBOA,1.2965702412224278e-6,A,Hydroponics__Booting,Hydroponics,Booting,11
+HMBOA,-7.6043277711460025e-6,A,Hydroponics__Booting,Hydroponics,Booting,11
+caffeic_acid,-1.2552376545969524e-5,A,Hydroponics__Booting,Hydroponics,Booting,11
+DIBOA-Glc-Hex,-1.5132125681876441e-5,A,Hydroponics__Booting,Hydroponics,Booting,11
+MBOA,-2.183689552370527e-5,A,Hydroponics__Booting,Hydroponics,Booting,11
+AAPO,-4.035455190864046e-5,A,Hydroponics__Booting,Hydroponics,Booting,11
+HBOA-Glc-Hex,-4.65588614918051e-5,A,Hydroponics__Booting,Hydroponics,Booting,11
+cinnamic_acid,-5.47434735389507e-5,A,Hydroponics__Booting,Hydroponics,Booting,11
+syringic_acid_like,-5.825987905207286e-5,A,Hydroponics__Booting,Hydroponics,Booting,11
+AMPO,0.0067811003764351695,A,Hydroponics__Flowering,Hydroponics,Flowering,12
+syringic_acid,0.003912288329069192,A,Hydroponics__Flowering,Hydroponics,Flowering,12
+BOA,0.0022910953015437153,A,Hydroponics__Flowering,Hydroponics,Flowering,12
+HMBOA-Glc,0.0021252470485133195,A,Hydroponics__Flowering,Hydroponics,Flowering,12
+DIMBOA-Glc,0.0016074543704716435,A,Hydroponics__Flowering,Hydroponics,Flowering,12
+HBOA,0.0011430474158098576,A,Hydroponics__Flowering,Hydroponics,Flowering,12
+4-hydroxy_benzoic_acid,4.356693234589625e-4,A,Hydroponics__Flowering,Hydroponics,Flowering,12
+coumaric_acid,2.0618273097542072e-4,A,Hydroponics__Flowering,Hydroponics,Flowering,12
+HBOA-Glc,1.546759964418073e-4,A,Hydroponics__Flowering,Hydroponics,Flowering,12
+ferulic_acid,2.1624804530879893e-5,A,Hydroponics__Flowering,Hydroponics,Flowering,12
+DIBOA-Glc,2.179254682644738e-6,A,Hydroponics__Flowering,Hydroponics,Flowering,12
+DIBOA,0,A,Hydroponics__Flowering,Hydroponics,Flowering,12
+DIBOA-Glc-Hex,0,A,Hydroponics__Flowering,Hydroponics,Flowering,12
+HBOA-Glc-Hex,-8.572732349615974e-6,A,Hydroponics__Flowering,Hydroponics,Flowering,12
+syringic_acid_like,-6.566702172108269e-5,A,Hydroponics__Flowering,Hydroponics,Flowering,12
+MBOA,-7.876665325432508e-5,A,Hydroponics__Flowering,Hydroponics,Flowering,12
+chlorogenic_acid,-0.00011627138798625131,A,Hydroponics__Flowering,Hydroponics,Flowering,12
+cinnamic_acid,-1.4420588610152007e-4,A,Hydroponics__Flowering,Hydroponics,Flowering,12
+AAPO,-1.8418930107795623e-4,A,Hydroponics__Flowering,Hydroponics,Flowering,12
+caffeic_acid,-2.3709352886946812e-4,A,Hydroponics__Flowering,Hydroponics,Flowering,12
+salicylic_acid,-3.487756684254739e-4,A,Hydroponics__Flowering,Hydroponics,Flowering,12
+APO,-0.00035048746181074386,A,Hydroponics__Flowering,Hydroponics,Flowering,12
+HMBOA,-3.589307642882883e-4,A,Hydroponics__Flowering,Hydroponics,Flowering,12
+vanillic_acid,-4.217023306954787e-4,A,Hydroponics__Flowering,Hydroponics,Flowering,12
+DIMBOA,-4.2304819625537505e-4,A,Hydroponics__Flowering,Hydroponics,Flowering,12
+"3,4-dihydroxybenzoic_acid",-5.277143714511823e-4,A,Hydroponics__Flowering,Hydroponics,Flowering,12
+"3,4-dihydroxybenzoic_acid",1.60521326339966e-4,A,Hydroponics__Stem_elongation,Hydroponics,Stem elongation,9
+coumaric_acid,1.168794975867643e-4,A,Hydroponics__Stem_elongation,Hydroponics,Stem elongation,9
+salicylic_acid,7.986666493745609e-5,A,Hydroponics__Stem_elongation,Hydroponics,Stem elongation,9
+DIBOA,3.9702273065183204e-5,A,Hydroponics__Stem_elongation,Hydroponics,Stem elongation,9
+DIMBOA-Glc,2.5067107513896737e-5,A,Hydroponics__Stem_elongation,Hydroponics,Stem elongation,9
+HMBOA,1.378964983934594e-5,A,Hydroponics__Stem_elongation,Hydroponics,Stem elongation,9
+DIBOA-Glc-Hex,1.6557115960136315e-7,A,Hydroponics__Stem_elongation,Hydroponics,Stem elongation,9
+DIBOA-Glc,-1.984803061508805e-5,A,Hydroponics__Stem_elongation,Hydroponics,Stem elongation,9
+caffeic_acid,-2.3072046327688276e-5,A,Hydroponics__Stem_elongation,Hydroponics,Stem elongation,9
+cinnamic_acid,-2.3316543093737206e-5,A,Hydroponics__Stem_elongation,Hydroponics,Stem elongation,9
+HBOA,-2.6963677541422536e-5,A,Hydroponics__Stem_elongation,Hydroponics,Stem elongation,9
+AMPO,-3.887687960721825e-5,A,Hydroponics__Stem_elongation,Hydroponics,Stem elongation,9
+HBOA-Glc-Hex,-4.4059353538087876e-5,A,Hydroponics__Stem_elongation,Hydroponics,Stem elongation,9
+DIMBOA,-4.9955323184391e-5,A,Hydroponics__Stem_elongation,Hydroponics,Stem elongation,9
+MBOA,-5.151780914297277e-5,A,Hydroponics__Stem_elongation,Hydroponics,Stem elongation,9
+APO,-7.891252019356793e-5,A,Hydroponics__Stem_elongation,Hydroponics,Stem elongation,9
+4-hydroxy_benzoic_acid,-8.0342827168428e-5,A,Hydroponics__Stem_elongation,Hydroponics,Stem elongation,9
+chlorogenic_acid,-1.0281056347107764e-4,A,Hydroponics__Stem_elongation,Hydroponics,Stem elongation,9
+vanillic_acid,-1.0943349000934538e-4,A,Hydroponics__Stem_elongation,Hydroponics,Stem elongation,9
+HMBOA-Glc,-1.2059890289388097e-4,A,Hydroponics__Stem_elongation,Hydroponics,Stem elongation,9
+syringic_acid,-1.238170881440927e-4,A,Hydroponics__Stem_elongation,Hydroponics,Stem elongation,9
+HBOA-Glc,-1.4371875346845414e-4,A,Hydroponics__Stem_elongation,Hydroponics,Stem elongation,9
+ferulic_acid,-1.458747399656523e-4,A,Hydroponics__Stem_elongation,Hydroponics,Stem elongation,9
+BOA,NA,A,Hydroponics__Stem_elongation,Hydroponics,Stem elongation,9
+AAPO,NA,A,Hydroponics__Stem_elongation,Hydroponics,Stem elongation,9
+syringic_acid_like,NA,A,Hydroponics__Stem_elongation,Hydroponics,Stem elongation,9
+coumaric_acid,5.045879132162421e-4,A,Hydroponics__Tillering,Hydroponics,Tillering,12
+caffeic_acid,2.537594036146828e-4,A,Hydroponics__Tillering,Hydroponics,Tillering,12
+DIBOA,6.587374237947396e-5,A,Hydroponics__Tillering,Hydroponics,Tillering,12
+DIMBOA,4.4163485572380865e-5,A,Hydroponics__Tillering,Hydroponics,Tillering,12
+HBOA-Glc-Hex,1.958737841910091e-5,A,Hydroponics__Tillering,Hydroponics,Tillering,12
+AMPO,1.8276906755506085e-5,A,Hydroponics__Tillering,Hydroponics,Tillering,12
+"3,4-dihydroxybenzoic_acid",1.500921380481257e-5,A,Hydroponics__Tillering,Hydroponics,Tillering,12
+BOA,1.3303171128155322e-5,A,Hydroponics__Tillering,Hydroponics,Tillering,12
+APO,9.73398112809326e-6,A,Hydroponics__Tillering,Hydroponics,Tillering,12
+salicylic_acid,9.245282718900739e-6,A,Hydroponics__Tillering,Hydroponics,Tillering,12
+DIBOA-Glc,3.6977236080114606e-6,A,Hydroponics__Tillering,Hydroponics,Tillering,12
+AAPO,1.939674011831094e-6,A,Hydroponics__Tillering,Hydroponics,Tillering,12
+syringic_acid,-3.644005806192785e-6,A,Hydroponics__Tillering,Hydroponics,Tillering,12
+MBOA,-5.981344310348635e-6,A,Hydroponics__Tillering,Hydroponics,Tillering,12
+ferulic_acid,-1.242487299197853e-5,A,Hydroponics__Tillering,Hydroponics,Tillering,12
+chlorogenic_acid,-1.4914281672383734e-5,A,Hydroponics__Tillering,Hydroponics,Tillering,12
+vanillic_acid,-1.8046700428588413e-5,A,Hydroponics__Tillering,Hydroponics,Tillering,12
+DIMBOA-Glc,-1.9552124056619658e-5,A,Hydroponics__Tillering,Hydroponics,Tillering,12
+HMBOA-Glc,-2.7860303822682176e-5,A,Hydroponics__Tillering,Hydroponics,Tillering,12
+HBOA-Glc,-2.8056441750090145e-5,A,Hydroponics__Tillering,Hydroponics,Tillering,12
+HMBOA,-3.196809593621947e-5,A,Hydroponics__Tillering,Hydroponics,Tillering,12
+cinnamic_acid,-3.315117860289485e-5,A,Hydroponics__Tillering,Hydroponics,Tillering,12
+HBOA,-3.835641238134246e-5,A,Hydroponics__Tillering,Hydroponics,Tillering,12
+syringic_acid_like,-5.049848815910513e-5,A,Hydroponics__Tillering,Hydroponics,Tillering,12
+4-hydroxy_benzoic_acid,-7.5346972959768e-5,A,Hydroponics__Tillering,Hydroponics,Tillering,12
+HBOA,0.0010473308672931177,A,Soil__Booting,Soil,Booting,12
+DIMBOA,0.0010036870886960462,A,Soil__Booting,Soil,Booting,12
+BOA,9.343501972392293e-4,A,Soil__Booting,Soil,Booting,12
+caffeic_acid,5.328625382696514e-4,A,Soil__Booting,Soil,Booting,12
+AAPO,2.207296426051074e-4,A,Soil__Booting,Soil,Booting,12
+ferulic_acid,1.2930360539501812e-4,A,Soil__Booting,Soil,Booting,12
+4-hydroxy_benzoic_acid,1.1953966008918792e-4,A,Soil__Booting,Soil,Booting,12
+HMBOA,6.294472868112394e-5,A,Soil__Booting,Soil,Booting,12
+vanillic_acid,5.295380719796361e-5,A,Soil__Booting,Soil,Booting,12
+APO,5.264476690878156e-5,A,Soil__Booting,Soil,Booting,12
+salicylic_acid,5.107625409642669e-5,A,Soil__Booting,Soil,Booting,12
+syringic_acid_like,4.912768025183772e-5,A,Soil__Booting,Soil,Booting,12
+syringic_acid,3.7740054487089836e-5,A,Soil__Booting,Soil,Booting,12
+DIMBOA-Glc,-6.362118360196123e-6,A,Soil__Booting,Soil,Booting,12
+coumaric_acid,-1.2091160372194154e-5,A,Soil__Booting,Soil,Booting,12
+chlorogenic_acid,-2.28799513805506e-5,A,Soil__Booting,Soil,Booting,12
+HMBOA-Glc,-3.070634947975243e-5,A,Soil__Booting,Soil,Booting,12
+MBOA,-3.767636590952844e-5,A,Soil__Booting,Soil,Booting,12
+DIBOA-Glc-Hex,-4.112358178684988e-5,A,Soil__Booting,Soil,Booting,12
+AMPO,-4.328121438067195e-5,A,Soil__Booting,Soil,Booting,12
+HBOA-Glc-Hex,-4.5951884071456004e-5,A,Soil__Booting,Soil,Booting,12
+"3,4-dihydroxybenzoic_acid",-5.302849158797995e-5,A,Soil__Booting,Soil,Booting,12
+cinnamic_acid,-5.34605115554323e-5,A,Soil__Booting,Soil,Booting,12
+vanillic_acid,0.0020741620943478495,A,Soil__Flowering,Soil,Flowering,10
+"3,4-dihydroxybenzoic_acid",0.0018671005475446758,A,Soil__Flowering,Soil,Flowering,10
+coumaric_acid,0.0017910356147842039,A,Soil__Flowering,Soil,Flowering,10
+salicylic_acid,0.001783072558973072,A,Soil__Flowering,Soil,Flowering,10
+caffeic_acid,0.0014189285328285745,A,Soil__Flowering,Soil,Flowering,10
+4-hydroxy_benzoic_acid,9.708083476508011e-4,A,Soil__Flowering,Soil,Flowering,10
+ferulic_acid,8.864956367471955e-4,A,Soil__Flowering,Soil,Flowering,10
+AMPO,2.474823010554252e-4,A,Soil__Flowering,Soil,Flowering,10
+HMBOA,1.5261683847078166e-4,A,Soil__Flowering,Soil,Flowering,10
+APO,1.2367587860994926e-4,A,Soil__Flowering,Soil,Flowering,10
+chlorogenic_acid,1.0941833133899021e-4,A,Soil__Flowering,Soil,Flowering,10
+HBOA,2.9360281376409226e-5,A,Soil__Flowering,Soil,Flowering,10
+HBOA-Glc-Hex,1.9045902211204391e-6,A,Soil__Flowering,Soil,Flowering,10
+DIBOA,0,A,Soil__Flowering,Soil,Flowering,10
+syringic_acid_like,-9.931728459747102e-6,A,Soil__Flowering,Soil,Flowering,10
+syringic_acid,-1.2563939383618605e-5,A,Soil__Flowering,Soil,Flowering,10
+DIMBOA,-1.3501309962073827e-5,A,Soil__Flowering,Soil,Flowering,10
+DIBOA-Glc-Hex,-2.1516506464044462e-5,A,Soil__Flowering,Soil,Flowering,10
+MBOA,-2.6574698933826522e-5,A,Soil__Flowering,Soil,Flowering,10
+HMBOA-Glc,-4.9502191481537225e-5,A,Soil__Flowering,Soil,Flowering,10
+AAPO,-6.474822017079113e-5,A,Soil__Flowering,Soil,Flowering,10
+cinnamic_acid,-8.455166374379824e-5,A,Soil__Flowering,Soil,Flowering,10
+BOA,-9.808295004684286e-5,A,Soil__Flowering,Soil,Flowering,10
+DIMBOA-Glc,-1.9895373976605235e-4,A,Soil__Flowering,Soil,Flowering,10
+MBOA,0.001973439356258875,A,Soil__Stem_elongation,Soil,Stem elongation,9
+chlorogenic_acid,6.542487432793107e-4,A,Soil__Stem_elongation,Soil,Stem elongation,9
+caffeic_acid,4.1096270726167963e-4,A,Soil__Stem_elongation,Soil,Stem elongation,9
+DIMBOA,3.719273440995453e-4,A,Soil__Stem_elongation,Soil,Stem elongation,9
+"3,4-dihydroxybenzoic_acid",2.4025131768457258e-4,A,Soil__Stem_elongation,Soil,Stem elongation,9
+HMBOA,2.4015500068452167e-4,A,Soil__Stem_elongation,Soil,Stem elongation,9
+APO,1.6540267308841168e-4,A,Soil__Stem_elongation,Soil,Stem elongation,9
+HBOA,1.4568681953481993e-4,A,Soil__Stem_elongation,Soil,Stem elongation,9
+DIBOA-Glc-Hex,2.2534920695679582e-5,A,Soil__Stem_elongation,Soil,Stem elongation,9
+HBOA-Glc-Hex,1.564043190414366e-6,A,Soil__Stem_elongation,Soil,Stem elongation,9
+HBOA-Glc,0,A,Soil__Stem_elongation,Soil,Stem elongation,9
+DIBOA,0,A,Soil__Stem_elongation,Soil,Stem elongation,9
+DIBOA-Glc,0,A,Soil__Stem_elongation,Soil,Stem elongation,9
+ferulic_acid,-1.4159117494481398e-5,A,Soil__Stem_elongation,Soil,Stem elongation,9
+HMBOA-Glc,-3.0143684802281022e-5,A,Soil__Stem_elongation,Soil,Stem elongation,9
+vanillic_acid,-3.3907666038349214e-5,A,Soil__Stem_elongation,Soil,Stem elongation,9
+cinnamic_acid,-1.0867660404122076e-4,A,Soil__Stem_elongation,Soil,Stem elongation,9
+DIMBOA-Glc,-1.502175361800198e-4,A,Soil__Stem_elongation,Soil,Stem elongation,9
+AMPO,-2.2735125091030023e-4,A,Soil__Stem_elongation,Soil,Stem elongation,9
+4-hydroxy_benzoic_acid,-2.652918581918082e-4,A,Soil__Stem_elongation,Soil,Stem elongation,9
+coumaric_acid,-2.94864268797358e-4,A,Soil__Stem_elongation,Soil,Stem elongation,9
+syringic_acid,-3.070605585201827e-4,A,Soil__Stem_elongation,Soil,Stem elongation,9
+BOA,NA,A,Soil__Stem_elongation,Soil,Stem elongation,9
+AAPO,NA,A,Soil__Stem_elongation,Soil,Stem elongation,9
+salicylic_acid,NA,A,Soil__Stem_elongation,Soil,Stem elongation,9
+syringic_acid_like,NA,A,Soil__Stem_elongation,Soil,Stem elongation,9
+ferulic_acid,2.1611024860685056e-4,A,Soil__Tillering,Soil,Tillering,12
+vanillic_acid,1.6856157445223729e-4,A,Soil__Tillering,Soil,Tillering,12
+HBOA-Glc,1.007105470738191e-4,A,Soil__Tillering,Soil,Tillering,12
+DIMBOA,7.682401196831984e-5,A,Soil__Tillering,Soil,Tillering,12
+MBOA,5.3482321452181456e-5,A,Soil__Tillering,Soil,Tillering,12
+4-hydroxy_benzoic_acid,4.29931796267321e-5,A,Soil__Tillering,Soil,Tillering,12
+HMBOA,3.0940760512091994e-5,A,Soil__Tillering,Soil,Tillering,12
+"3,4-dihydroxybenzoic_acid",2.9846067609355155e-5,A,Soil__Tillering,Soil,Tillering,12
+DIBOA-Glc-Hex,1.6095101266512812e-6,A,Soil__Tillering,Soil,Tillering,12
+HBOA-Glc-Hex,1.8414145259371129e-7,A,Soil__Tillering,Soil,Tillering,12
+DIBOA,0,A,Soil__Tillering,Soil,Tillering,12
+HMBOA-Glc,-2.620908591761395e-6,A,Soil__Tillering,Soil,Tillering,12
+syringic_acid,-4.522840988141374e-6,A,Soil__Tillering,Soil,Tillering,12
+coumaric_acid,-5.6427115173646735e-6,A,Soil__Tillering,Soil,Tillering,12
+HBOA,-8.149230159366695e-6,A,Soil__Tillering,Soil,Tillering,12
+APO,-1.220107674973353e-5,A,Soil__Tillering,Soil,Tillering,12
+syringic_acid_like,-1.2213013580169685e-5,A,Soil__Tillering,Soil,Tillering,12
+AMPO,-1.2554212138335131e-5,A,Soil__Tillering,Soil,Tillering,12
+salicylic_acid,-1.476419587765354e-5,A,Soil__Tillering,Soil,Tillering,12
+BOA,-1.728334460687936e-5,A,Soil__Tillering,Soil,Tillering,12
+cinnamic_acid,-2.167351111132798e-5,A,Soil__Tillering,Soil,Tillering,12
+chlorogenic_acid,-2.534795200783496e-5,A,Soil__Tillering,Soil,Tillering,12
+caffeic_acid,-2.5424999583740225e-5,A,Soil__Tillering,Soil,Tillering,12
+DIMBOA-Glc,-2.8327058926347514e-5,A,Soil__Tillering,Soil,Tillering,12
+AAPO,-3.466386373899444e-5,A,Soil__Tillering,Soil,Tillering,12

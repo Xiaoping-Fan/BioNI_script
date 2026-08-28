@@ -1,0 +1,9 @@
+condition,stage,R2,p,n
+Soil,Tillering,0.2828505173647433,0.075,12
+Soil,Stem elongation,0.40325242275343837,0.069,9
+Soil,Booting,0.6199457857533759,0.001,12
+Soil,Flowering,0.7917153799411304,0.003,10
+Hydroponics,Tillering,0.3185740795409536,0.044,12
+Hydroponics,Stem elongation,0.2610513109528045,0.393,9
+Hydroponics,Booting,0.6281714944185015,0.003,11
+Hydroponics,Flowering,0.2558586256560663,0.178,12

@@ -1,0 +1,9 @@
+compound,model_type,p_stars,model term,condition,df1,df2,F.ratio,p.value
+caffeic_acid,gls_varIdent,***,stage,Soil,3,56,18.344,2.0577326776177117e-8
+caffeic_acid,gls_varIdent,n.s.,stage,Hydroponics,3,56,0.622,0.603478802786998
+caffeic_acid,gls_varIdent,*,genotype,Soil,2,56,4.523,0.015108682992759038
+caffeic_acid,gls_varIdent,n.s.,genotype,Hydroponics,2,56,0.727,0.4877092538894495
+caffeic_acid,gls_varIdent,**,stage:genotype,Soil,6,56,4.156,0.0015991946932795986
+caffeic_acid,gls_varIdent,n.s.,stage:genotype,Hydroponics,6,56,1.118,0.3636938296104272
+caffeic_acid,gls_varIdent,,(confounded),Soil,0,56,NA,NA
+caffeic_acid,gls_varIdent,,(confounded),Hydroponics,0,56,NA,NA

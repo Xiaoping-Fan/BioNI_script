@@ -1,0 +1,9 @@
+"compartment","contrast","stage","n_tested_ASVs","n_significant_ASVs","n_increased_ASVs","n_decreased_ASVs","n_significant_zero_logFC","n_not_significant_ASVs"
+"Rhizosphere","Persia_44 - Roelfs_parent","Tillering",948,0,0,0,0,948
+"Rhizosphere","Persia_44 - Roelfs_parent","Stem_elongation",948,56,19,37,0,892
+"Rhizosphere","Persia_44 - Roelfs_parent","Booting",948,49,29,20,0,899
+"Rhizosphere","Persia_44 - Roelfs_parent","Flowering",948,22,10,12,0,926
+"Rhizosphere","Roelfs_BNI - Roelfs_parent","Tillering",948,0,0,0,0,948
+"Rhizosphere","Roelfs_BNI - Roelfs_parent","Stem_elongation",948,56,20,36,0,892
+"Rhizosphere","Roelfs_BNI - Roelfs_parent","Booting",948,43,20,23,0,905
+"Rhizosphere","Roelfs_BNI - Roelfs_parent","Flowering",948,2,1,1,0,946

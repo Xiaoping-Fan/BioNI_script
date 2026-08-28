@@ -1,0 +1,7 @@
+"step","n_samples","n_asv","n_tax","total_reads","reads_pct","n_flagged"
+"01_aligned",116,36435,36435,3552528,100,NA
+"02_renamed",116,36435,36435,3552528,100,NA
+"03_removed_singleton",116,13391,13391,3529484,99.35134,NA
+"04_split_taxonomy",116,7216,7216,3176646,89.41931,6175
+"05_filled_unassigned",116,7216,7216,3176646,89.41931,NA
+"06_final_clean",116,7216,7216,3176646,89.41931,NA

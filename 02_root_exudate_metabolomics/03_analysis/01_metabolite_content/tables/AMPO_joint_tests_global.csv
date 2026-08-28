@@ -1,0 +1,9 @@
+compound,model_type,p_stars,model term,df1,df2,F.ratio,p.value
+AMPO,gls_varIdent,*,condition,1,56,5.972,0.017708685366650177
+AMPO,gls_varIdent,*,stage,3,56,3.135,0.032521517561408156
+AMPO,gls_varIdent,n.s.,genotype,2,56,1.423,0.24952497359383985
+AMPO,gls_varIdent,*,condition:stage,3,56,2.827,0.04670873549252308
+AMPO,gls_varIdent,n.s.,condition:genotype,2,56,1.311,0.277693054555873
+AMPO,gls_varIdent,n.s.,stage:genotype,6,56,0.929,0.48118652802387973
+AMPO,gls_varIdent,n.s.,condition:stage:genotype,6,56,1.331,0.2590551376905978
+AMPO,gls_varIdent,,(confounded),0,56,NA,NA

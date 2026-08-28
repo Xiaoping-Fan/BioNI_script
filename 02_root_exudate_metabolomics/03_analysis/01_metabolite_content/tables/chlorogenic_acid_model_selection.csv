@@ -1,0 +1,2 @@
+compound,n,model_type,formula,variance_group,AIC_equal,AIC_varIdent
+chlorogenic_acid,87,gls_varIdent,value ~ condition * stage * genotype,condition_stage,394.150681663526,388.9983474538884

@@ -1,0 +1,9 @@
+compound,model_type,p_stars,model term,df1,df2,F.ratio,p.value
+3_4_dihydroxybenzoic_acid,gls_varIdent,*,condition,1,56,4.427,0.03987473371319503
+3_4_dihydroxybenzoic_acid,gls_varIdent,***,stage,3,56,15.512,1.8355550849386735e-7
+3_4_dihydroxybenzoic_acid,gls_varIdent,n.s.,genotype,2,56,0.539,0.5861017878378676
+3_4_dihydroxybenzoic_acid,gls_varIdent,n.s.,condition:stage,3,56,2.02,0.12151888607913681
+3_4_dihydroxybenzoic_acid,gls_varIdent,n.s.,condition:genotype,2,56,0.574,0.566303506328534
+3_4_dihydroxybenzoic_acid,gls_varIdent,.,stage:genotype,6,56,2.178,0.05861479549633362
+3_4_dihydroxybenzoic_acid,gls_varIdent,**,condition:stage:genotype,6,56,3.494,0.005267869940166671
+3_4_dihydroxybenzoic_acid,gls_varIdent,,(confounded),0,56,NA,NA

@@ -1,0 +1,9 @@
+compound,model_type,p_stars,model term,condition,df1,df2,F.ratio,p.value
+DIMBOA,gls_varIdent,***,stage,Soil,3,56,16.968,5.836637554289949e-8
+DIMBOA,gls_varIdent,***,stage,Hydroponics,3,56,6.902,4.902748485929196e-4
+DIMBOA,gls_varIdent,***,genotype,Soil,2,56,22.102,8.405051609445793e-8
+DIMBOA,gls_varIdent,n.s.,genotype,Hydroponics,2,56,0.556,0.5765477018013435
+DIMBOA,gls_varIdent,***,stage:genotype,Soil,6,56,8.419,1.6050476816257728e-6
+DIMBOA,gls_varIdent,n.s.,stage:genotype,Hydroponics,6,56,0.726,0.6301617772930463
+DIMBOA,gls_varIdent,,(confounded),Soil,0,56,NA,NA
+DIMBOA,gls_varIdent,,(confounded),Hydroponics,0,56,NA,NA

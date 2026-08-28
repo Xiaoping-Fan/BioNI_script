@@ -1,0 +1,9 @@
+compound,model_type,p_stars,model term,condition,df1,df2,F.ratio,p.value
+chlorogenic_acid,gls_varIdent,n.s.,stage,Soil,3,56,1.651,0.18797155459087814
+chlorogenic_acid,gls_varIdent,.,stage,Hydroponics,3,56,2.566,0.06361629002181887
+chlorogenic_acid,gls_varIdent,n.s.,genotype,Soil,2,56,0.097,0.907703162330461
+chlorogenic_acid,gls_varIdent,n.s.,genotype,Hydroponics,2,56,0.312,0.7334091873946235
+chlorogenic_acid,gls_varIdent,.,stage:genotype,Soil,6,56,2.241,0.05225031412585061
+chlorogenic_acid,gls_varIdent,n.s.,stage:genotype,Hydroponics,6,56,0.852,0.5358413281587646
+chlorogenic_acid,gls_varIdent,,(confounded),Soil,0,56,NA,NA
+chlorogenic_acid,gls_varIdent,,(confounded),Hydroponics,0,56,NA,NA

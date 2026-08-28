@@ -1,0 +1,2 @@
+compound,n,model_type,formula,variance_group,AIC_equal,AIC_varIdent
+HBOA_Glc_Hex,87,gls_varIdent,value ~ condition * stage * genotype,condition_stage,135.06046611652812,111.88353273398455

@@ -1,0 +1,9 @@
+compound,model_type,p_stars,model term,df1,df2,F.ratio,p.value
+salicylic_acid,gls_varIdent,**,condition,1,56,7.131,0.00990060947859861
+salicylic_acid,gls_varIdent,n.s.,stage,3,56,1.196,0.3198560480804675
+salicylic_acid,gls_varIdent,.,genotype,2,56,3.013,0.05714923247383845
+salicylic_acid,gls_varIdent,**,condition:stage,3,56,5,0.0038378502806149955
+salicylic_acid,gls_varIdent,n.s.,condition:genotype,2,56,2.017,0.14255694350962111
+salicylic_acid,gls_varIdent,*,stage:genotype,6,56,2.996,0.013082302126545587
+salicylic_acid,gls_varIdent,*,condition:stage:genotype,6,56,2.441,0.03627195851228861
+salicylic_acid,gls_varIdent,,(confounded),0,56,NA,NA

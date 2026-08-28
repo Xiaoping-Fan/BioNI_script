@@ -1,0 +1,102 @@
+sampleID,condition,sampling_date,genotype,stage,replicate,xiaoping_pot_id,Source,pot_id
+P_H_03,Hydroponics ,20240604,Persia_44,Tillering,1,P_03,root exudate,TM_001
+P_H_06,Hydroponics ,20240604,Persia_44,Tillering,2,P_06,root exudate,TM_002
+P_H_09,Hydroponics ,20240604,Persia_44,Tillering,3,P_09,root exudate,TM_003
+P_H_20,Hydroponics ,20240604,Persia_44,Tillering,4,P_20,root exudate,TM_004
+P_H_04,Hydroponics ,20240625,Persia_44,Stem elongation,1,P_04,root exudate,TM_005
+P_H_08,Hydroponics ,20240625,Persia_44,Stem elongation,2,P_08,root exudate,TM_006
+P_H_16,Hydroponics ,20240625,Persia_44,Stem elongation,3,P_16,root exudate,TM_007
+P_H_17,Hydroponics ,20240625,Persia_44,Stem elongation,4,P_17,root exudate,TM_008
+P_H_12,Hydroponics ,20240704,Persia_44,Booting,1,P_12,root exudate,TM_009
+P_H_13,Hydroponics ,20240704,Persia_44,Booting,2,P_13,root exudate,TM_010
+P_H_21,Hydroponics ,20240704,Persia_44,Booting,3,P_21,root exudate,TM_011
+P_H_02,Hydroponics ,20240715,Persia_44,Flowering,1,P_02,root exudate,TM_012
+P_H_11,Hydroponics ,20240715,Persia_44,Flowering,2,P_11,root exudate,TM_013
+P_H_14,Hydroponics ,20240715,Persia_44,Flowering,3,P_14,root exudate,TM_014
+P_H_18,Hydroponics ,20240715,Persia_44,Flowering,4,P_18,root exudate,TM_015
+N_H_11,Hydroponics ,20240604,Roelfs_BNI,Tillering,1,N_11,root exudate,TM_016
+N_H_12,Hydroponics ,20240604,Roelfs_BNI,Tillering,2,N_12,root exudate,TM_017
+N_H_13,Hydroponics ,20240604,Roelfs_BNI,Tillering,3,N_13,root exudate,TM_018
+N_H_17,Hydroponics ,20240604,Roelfs_BNI,Tillering,4,N_17,root exudate,TM_019
+N_H_04,Hydroponics ,20240701,Roelfs_BNI,Stem elongation,1,N_04,root exudate,TM_020
+N_H_18,Hydroponics ,20240701,Roelfs_BNI,Stem elongation,2,N_18,root exudate,TM_021
+N_H_20,Hydroponics ,20240701,Roelfs_BNI,Stem elongation,3,N_20,root exudate,TM_022
+N_H_22,Hydroponics ,20240701,Roelfs_BNI,Stem elongation,4,N_22,root exudate,TM_023
+N_H_05,Hydroponics ,20240704,Roelfs_BNI,Booting,1,N_05,root exudate,TM_024
+N_H_06,Hydroponics ,20240704,Roelfs_BNI,Booting,2,N_06,root exudate,TM_025
+N_H_09,Hydroponics ,20240704,Roelfs_BNI,Booting,3,N_09,root exudate,TM_026
+N_H_14,Hydroponics ,20240704,Roelfs_BNI,Booting,4,N_14,root exudate,TM_027
+N_H_07,Hydroponics ,20240715,Roelfs_BNI,Flowering,1,N_07,root exudate,TM_028
+N_H_10,Hydroponics ,20240715,Roelfs_BNI,Flowering,2,N_10,root exudate,TM_029
+N_H_15,Hydroponics ,20240715,Roelfs_BNI,Flowering,3,N_15,root exudate,TM_030
+N_H_19,Hydroponics ,20240715,Roelfs_BNI,Flowering,4,N_19,root exudate,TM_031
+R_H_02,Hydroponics ,20240604,Roelfs_parent,Tillering,1,R_02,root exudate,TM_032
+R_H_06,Hydroponics ,20240604,Roelfs_parent,Tillering,2,R_06,root exudate,TM_033
+R_H_20,Hydroponics ,20240604,Roelfs_parent,Tillering,3,R_20,root exudate,TM_034
+R_H_21,Hydroponics ,20240604,Roelfs_parent,Tillering,4,R_21,root exudate,TM_035
+R_H_12,Hydroponics ,20240625,Roelfs_parent,Stem elongation,1,R_12,root exudate,TM_036
+R_H_14,Hydroponics ,20240625,Roelfs_parent,Stem elongation,2,R_14,root exudate,TM_037
+R_H_15,Hydroponics ,20240625,Roelfs_parent,Stem elongation,3,R_15,root exudate,TM_038
+R_H_19,Hydroponics ,20240625,Roelfs_parent,Stem elongation,4,R_19,root exudate,TM_039
+R_H_01,Hydroponics ,20240701,Roelfs_parent,Booting,1,R_01,root exudate,TM_040
+R_H_04,Hydroponics ,20240701,Roelfs_parent,Booting,2,R_04,root exudate,TM_041
+R_H_05,Hydroponics ,20240701,Roelfs_parent,Booting,3,R_05,root exudate,TM_042
+R_H_11,Hydroponics ,20240701,Roelfs_parent,Booting,4,R_11,root exudate,TM_043
+R_H_03,Hydroponics ,20240715,Roelfs_parent,Flowering,1,R_03,root exudate,TM_044
+R_H_09,Hydroponics ,20240715,Roelfs_parent,Flowering,2,R_09,root exudate,TM_045
+R_H_10,Hydroponics ,20240715,Roelfs_parent,Flowering,3,R_10,root exudate,TM_046
+R_H_13,Hydroponics ,20240715,Roelfs_parent,Flowering,4,R_13,root exudate,TM_047
+C_H_1,Hydroponics ,20240604,Unplanted,TH1,1,C_1,root exudate,TM_048
+C_H_2,Hydroponics ,20240604,Unplanted,TH1,2,C_2,root exudate,TM_049
+C_H_3,Hydroponics ,20240604,Unplanted,TH1,3,C_3,root exudate,TM_050
+C_H_4,Hydroponics ,20240604,Unplanted,TH1,4,C_4,root exudate,TM_051
+P_S_02,Soil  ,20240610,Persia_44,Tillering,1,P_02,root exudate,TM_052
+P_S_10,Soil  ,20240610,Persia_44,Tillering,2,P_10,root exudate,TM_053
+P_S_16,Soil  ,20240610,Persia_44,Tillering,3,P_16,root exudate,TM_054
+P_S_17,Soil  ,20240610,Persia_44,Tillering,4,P_17,root exudate,TM_055
+P_S_01,Soil  ,20240623,Persia_44,Stem elongation,1,P_01,root exudate,TM_056
+P_S_04,Soil  ,20240623,Persia_44,Stem elongation,2,P_04,root exudate,TM_057
+P_S_11,Soil  ,20240623,Persia_44,Stem elongation,3,P_11,root exudate,TM_058
+P_S_12,Soil  ,20240623,Persia_44,Stem elongation,4,P_12,root exudate,TM_059
+P_S_03,Soil  ,20240621,Persia_44,Booting,1,P_03,root exudate,TM_060
+P_S_06,Soil  ,20240621,Persia_44,Booting,2,P_06,root exudate,TM_061
+P_S_08,Soil  ,20240621,Persia_44,Booting,3,P_08,root exudate,TM_062
+P_S_19,Soil  ,20240621,Persia_44,Booting,4,P_19,root exudate,TM_063
+P_S_05,Soil  ,20240702,Persia_44,Flowering,1,P_05,root exudate,TM_064
+P_S_21,Soil  ,20240702,Persia_44,Flowering,2,P_21,root exudate,TM_065
+P_S_22,Soil  ,20240702,Persia_44,Flowering,3,P_22,root exudate,TM_066
+N_S_07,Soil  ,20240610,Roelfs_BNI,Tillering,1,N_07,root exudate,TM_067
+N_S_10,Soil  ,20240610,Roelfs_BNI,Tillering,2,N_10,root exudate,TM_068
+N_S_11,Soil  ,20240610,Roelfs_BNI,Tillering,3,N_11,root exudate,TM_069
+N_S_17,Soil  ,20240610,Roelfs_BNI,Tillering,4,N_17,root exudate,TM_070
+N_S_15,Soil  ,20240625,Roelfs_BNI,Stem elongation,1,N_15,root exudate,TM_071
+N_S_19,Soil  ,20240625,Roelfs_BNI,Stem elongation,2,N_19,root exudate,TM_072
+N_S_21,Soil  ,20240625,Roelfs_BNI,Stem elongation,3,N_21,root exudate,TM_073
+N_S_22,Soil  ,20240625,Roelfs_BNI,Stem elongation,4,N_22,root exudate,TM_074
+N_S_02,Soil  ,20240702,Roelfs_BNI,Booting,1,N_02,root exudate,TM_075
+N_S_05,Soil  ,20240702,Roelfs_BNI,Booting,2,N_05,root exudate,TM_076
+N_S_14,Soil  ,20240702,Roelfs_BNI,Booting,3,N_14,root exudate,TM_077
+N_S_20,Soil  ,20240702,Roelfs_BNI,Booting,4,N_20,root exudate,TM_078
+N_S_04,Soil  ,20240717,Roelfs_BNI,Flowering,1,N_04,root exudate,TM_079
+N_S_06,Soil  ,20240717,Roelfs_BNI,Flowering,2,N_06,root exudate,TM_080
+N_S_08,Soil  ,20240717,Roelfs_BNI,Flowering,3,N_08,root exudate,TM_081
+N_S_18,Soil  ,20240717,Roelfs_BNI,Flowering,4,N_18,root exudate,TM_082
+R_S_02,Soil  ,20240610,Roelfs_parent,Tillering,1,R_02,root exudate,TM_083
+R_S_04,Soil  ,20240610,Roelfs_parent,Tillering,2,R_04,root exudate,TM_084
+R_S_07,Soil  ,20240610,Roelfs_parent,Tillering,3,R_07,root exudate,TM_085
+R_S_15,Soil  ,20240610,Roelfs_parent,Tillering,4,R_15,root exudate,TM_086
+R_S_05,Soil  ,20240621,Roelfs_parent,Stem elongation,1,R_05,root exudate,TM_087
+R_S_12,Soil  ,20240621,Roelfs_parent,Stem elongation,2,R_12,root exudate,TM_088
+R_S_17,Soil  ,20240621,Roelfs_parent,Stem elongation,3,R_17,root exudate,TM_089
+R_S_22,Soil  ,20240621,Roelfs_parent,Stem elongation,4,R_22,root exudate,TM_090
+R_S_08,Soil  ,20240623,Roelfs_parent,Booting,1,R_08,root exudate,TM_091
+R_S_13,Soil  ,20240623,Roelfs_parent,Booting,2,R_13,root exudate,TM_092
+R_S_20,Soil  ,20240623,Roelfs_parent,Booting,3,R_20,root exudate,TM_093
+R_S_21,Soil  ,20240623,Roelfs_parent,Booting,4,R_21,root exudate,TM_094
+R_S_01,Soil  ,20240717,Roelfs_parent,Flowering,1,R_01,root exudate,TM_095
+R_S_03,Soil  ,20240717,Roelfs_parent,Flowering,2,R_03,root exudate,TM_096
+R_S_11,Soil  ,20240717,Roelfs_parent,Flowering,3,R_11,root exudate,TM_097
+C_S_1,Soil  ,20240610,Unplanted,TS1,1,C_1,root exudate,TM_098
+C_S_2,Soil  ,20240610,Unplanted,TS1,2,C_2,root exudate,TM_099
+C_S_3,Soil  ,20240610,Unplanted,TS1,3,C_3,root exudate,TM_100
+C_S_4,Soil  ,20240610,Unplanted,TS1,4,C_4,root exudate,TM_101

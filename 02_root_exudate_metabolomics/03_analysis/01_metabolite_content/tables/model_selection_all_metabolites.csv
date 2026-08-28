@@ -1,0 +1,27 @@
+compound,n,model_type,formula,variance_group,AIC_equal,AIC_varIdent
+3_4_dihydroxybenzoic_acid,87,gls_varIdent,value ~ condition * stage * genotype,condition_stage,831.3457022076869,720.5974837995783
+4_hydroxybenzoic_acid,87,gls_varIdent,value ~ condition * stage * genotype,condition_stage,848.0011854836405,813.5732503563605
+AAPO,87,gls_varIdent,value ~ condition * stage * genotype,condition_stage,273.48753448077287,110.31659730742398
+AMPO,87,gls_varIdent,value ~ condition * stage * genotype,condition_stage,745.3516772384672,332.5614136713248
+APO,87,gls_varIdent,value ~ condition * stage * genotype,condition_stage,420.7429848818135,174.25849761325821
+BOA,87,gls_varIdent,value ~ condition * stage * genotype,condition_stage,454.7352340017119,381.5849031223969
+DIBOA,87,gls_equal_variance,value ~ condition * stage * genotype,equal,600.6956675296184,NA
+DIBOA_Glc,87,gls_equal_variance,value ~ condition * stage * genotype,equal,19.470432872783633,NA
+DIBOA_Glc_Hex,87,gls_equal_variance,value ~ condition * stage * genotype,equal,114.1990118072005,NA
+DIMBOA,87,gls_varIdent,value ~ condition * stage * genotype,condition_stage,1182.0293103419042,719.3374985219212
+DIMBOA_Glc,87,gls_varIdent,value ~ condition * stage * genotype,condition_stage,728.4443513766768,431.0240763189993
+HBOA,87,gls_varIdent,value ~ condition * stage * genotype,condition_stage,565.971420722006,556.1929544053106
+HBOA_Glc,87,gls_equal_variance,value ~ condition * stage * genotype,equal,362.16065344026265,NA
+HBOA_Glc_Hex,87,gls_varIdent,value ~ condition * stage * genotype,condition_stage,135.06046611652812,111.88353273398455
+HMBOA,87,gls_varIdent,value ~ condition * stage * genotype,condition_stage,1057.167952977092,861.802619804318
+HMBOA_Glc,87,gls_varIdent,value ~ condition * stage * genotype,condition_stage,860.8709936618131,563.50208954298
+MBOA,87,gls_varIdent,value ~ condition * stage * genotype,condition_stage,992.9833341555873,771.3272385141589
+caffeic_acid,87,gls_varIdent,value ~ condition * stage * genotype,condition_stage,543.1257055065917,453.86420083290585
+chlorogenic_acid,87,gls_varIdent,value ~ condition * stage * genotype,condition_stage,394.150681663526,388.9983474538884
+cinnamic_acid,87,gls_varIdent,value ~ condition * stage * genotype,condition_stage,602.1481194652072,460.6757523100305
+coumaric_acid,87,gls_varIdent,value ~ condition * stage * genotype,condition_stage,917.5742352015483,810.028338793031
+ferulic_acid,87,gls_varIdent,value ~ condition * stage * genotype,condition_stage,960.3635436783705,924.1920139139127
+salicylic_acid,87,gls_varIdent,value ~ condition * stage * genotype,condition_stage,629.4830668007638,617.6627546621668
+syringic_acid,87,gls_varIdent,value ~ condition * stage * genotype,condition_stage,1250.3135171516537,1079.0797190470487
+syringic_acid_like,87,gls_varIdent,value ~ condition * stage * genotype,condition_stage,1079.57009629346,1009.0540406016626
+vanillic_acid,87,gls_varIdent,value ~ condition * stage * genotype,condition_stage,1134.1527501283863,1097.7023219093792

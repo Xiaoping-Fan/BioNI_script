@@ -1,0 +1,9 @@
+compound,model_type,p_stars,model term,df1,df2,F.ratio,p.value
+AAPO,gls_varIdent,*,condition,1,56,5.586,0.021596218081375303
+AAPO,gls_varIdent,**,stage,3,56,5.042,0.0036622774059538064
+AAPO,gls_varIdent,n.s.,genotype,2,56,1.871,0.16346395734823052
+AAPO,gls_varIdent,n.s.,condition:stage,3,56,2.079,0.11324430572523135
+AAPO,gls_varIdent,n.s.,condition:genotype,2,56,1.539,0.22363375364477425
+AAPO,gls_varIdent,n.s.,stage:genotype,6,56,1.551,0.17880828560877524
+AAPO,gls_varIdent,n.s.,condition:stage:genotype,6,56,1.486,0.19977825464377805
+AAPO,gls_varIdent,,(confounded),0,56,NA,NA

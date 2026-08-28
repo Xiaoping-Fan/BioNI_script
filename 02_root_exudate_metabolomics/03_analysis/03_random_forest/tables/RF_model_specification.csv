@@ -1,0 +1,2 @@
+response,trees,mtry_fraction,base_min_node_size,effective_min_node_rule,cv_folds,cv_repeats,seed,importance
+BNI_index,2000,0.2,5,"max(base minimum, round(0.4 × n))",5,30,500,unscaled permutation importance

@@ -1,0 +1,9 @@
+compound,model_type,p_stars,model term,df1,df2,F.ratio,p.value
+vanillic_acid,gls_varIdent,**,condition,1,56,10.021,0.0025040979546570655
+vanillic_acid,gls_varIdent,*,stage,3,56,4.143,0.01010466750622719
+vanillic_acid,gls_varIdent,n.s.,genotype,2,56,1.05,0.3566933354577622
+vanillic_acid,gls_varIdent,*,condition:stage,3,56,3.439,0.022796305460770234
+vanillic_acid,gls_varIdent,n.s.,condition:genotype,2,56,0.615,0.5443123031774064
+vanillic_acid,gls_varIdent,.,stage:genotype,6,56,2.219,0.05444517901275055
+vanillic_acid,gls_varIdent,**,condition:stage:genotype,6,56,3.2,0.00899643095787584
+vanillic_acid,gls_varIdent,,(confounded),0,56,NA,NA

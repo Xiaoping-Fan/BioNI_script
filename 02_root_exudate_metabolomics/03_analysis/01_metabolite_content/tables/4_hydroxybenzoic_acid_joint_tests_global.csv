@@ -1,0 +1,9 @@
+compound,model_type,p_stars,model term,df1,df2,F.ratio,p.value
+4_hydroxybenzoic_acid,gls_varIdent,**,condition,1,56,11.893,0.0010769673425260968
+4_hydroxybenzoic_acid,gls_varIdent,***,stage,3,56,26.384,9.060769275644912e-11
+4_hydroxybenzoic_acid,gls_varIdent,n.s.,genotype,2,56,1.976,0.14818785830795952
+4_hydroxybenzoic_acid,gls_varIdent,.,condition:stage,3,56,2.54,0.06561996474052073
+4_hydroxybenzoic_acid,gls_varIdent,n.s.,condition:genotype,2,56,2.342,0.1054456438248292
+4_hydroxybenzoic_acid,gls_varIdent,***,stage:genotype,6,56,4.949,3.9854538322628034e-4
+4_hydroxybenzoic_acid,gls_varIdent,***,condition:stage:genotype,6,56,5.55,1.4364362463694142e-4
+4_hydroxybenzoic_acid,gls_varIdent,,(confounded),0,56,NA,NA

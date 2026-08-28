@@ -481,16 +481,87 @@ composite_result <- run_gaussian_response(composite_data, "composite_BNI_index",
 
 composite_summary <- composite_result$summary
 
+# Tukey-adjusted stage comparisons within each condition × genotype.
+# CLD letters are relabelled so the highest EMM within each genotype is "a".
+composite_stage_cld <- stage_cld_from_model(composite_result$model,adjust = "tukey")
+
 composite_global_label <- joint_label(composite_result$joint_global)
 ```
+
+
+```{r composite-all-cell-posthoc}
+
+# ── Tukey post-hoc across all genotype × stage combinations
+#    separately within Soil and Hydroponics ────────────────────
+
+composite_model <- composite_result$model
+composite_model_data <- attr(composite_model, "model_data")
+
+# 12 genotype × stage EMMs within each growth condition
+composite_cell_emmeans <- emmeans::emmeans(
+  composite_model,
+  ~ genotype * stage | condition,
+  data = composite_model_data,
+  mode = EMM_MODE
+)
+
+# All pairwise comparisons among the 12 cells within each condition
+composite_cell_pairwise <- as.data.frame(
+  pairs(
+    composite_cell_emmeans,
+    adjust = "tukey"
+  )
+) |>
+  tibble::as_tibble()
+
+# Common CLD system across all 12 cells within each condition
+cld_letters <- "abcdefghijklmnopqrstuvwxyz"
+
+composite_cell_cld <- as.data.frame(
+  multcomp::cld(
+    composite_cell_emmeans,
+    Letters = cld_letters,
+    adjust = "tukey"
+  )
+) |>
+  tibble::as_tibble() |>
+  dplyr::group_by(condition) |>
+  dplyr::group_modify(
+    ~ relabel_cld_group(.x, cld_letters)
+  ) |>
+  dplyr::ungroup() |>
+  dplyr::mutate(
+    condition = factor(condition, levels = condition_levels),
+    genotype = factor(genotype, levels = planted_genotypes),
+    stage = factor(stage, levels = stage_levels)
+  ) |>
+  dplyr::select(
+    condition,
+    genotype,
+    stage,
+    emmean,
+    SE,
+    df,
+    dplyr::any_of(c("lower.CL", "upper.CL")),
+    cld
+  ) |>
+  dplyr::arrange(condition, stage, genotype)
+
+composite_cell_cld
+```
+
 
 
 ```{r fig1d-f, fig.width=8, fig.height=6}
 fig1d <- make_composite_bar_plot(composite_summary, composite_data, composite_global_label)
 
-fig1e <- make_composite_line_plot(composite_summary, "Soil")
+fig1e <- make_composite_line_plot(composite_summary, "Soil",
+  stage_cld_data = composite_cell_cld,
+  condition_joint_tests = composite_result$joint_condition)
 
-fig1f <- make_composite_line_plot(composite_summary, "Hydroponics")
+fig1f <- make_composite_line_plot(composite_summary, "Hydroponics",
+  stage_cld_data = composite_cell_cld,
+  condition_joint_tests = composite_result$joint_condition)
 
 fig1d
 fig1e
@@ -1140,6 +1211,7 @@ write_workbook(
     Model_selection = composite_result$model_info,
     Global_joint_tests = composite_result$joint_global,
     Condition_joint_tests = composite_result$joint_condition,
+    CLD_stage_within_genotype = composite_stage_cld,
     Condition_contrasts = composite_result$condition_contrasts,
     Pairwise_genotype = composite_result$pairwise,
     CLD = composite_result$cld,
@@ -1190,8 +1262,7 @@ table_s6_linear_trends <- emmeans::contrast(
   dplyr::filter(.data$contrast == "linear") |>
   dplyr::group_by(.data$condition) |>
   dplyr::mutate(
-    p_value_holm = p.adjust(.data$p.value, method = "holm"),
-    p_significance = p_to_stars(.data$p_value_holm),
+    p_significance = p_to_stars(.data$p.value),
     trend_direction = dplyr::case_when(
       .data$estimate > 0 ~ "Positive",
       .data$estimate < 0 ~ "Negative",
@@ -1208,7 +1279,6 @@ table_s6_linear_trends <- emmeans::contrast(
     df = .data$df,
     t_ratio = .data$t.ratio,
     p_value_raw = .data$p.value,
-    p_value_holm = .data$p_value_holm,
     p_significance = .data$p_significance,
     trend_direction = .data$trend_direction
   ) |>

@@ -1,0 +1,9 @@
+"stage","contrast","high_BNI_genotype","n_ASVs","r","dissimilarity"
+"Booting","Persia 44 vs Roelfs parent","Persia_44",2572,0.1920546764701,0.8079453235299
+"Booting","Roelfs BNI vs Roelfs parent","Roelfs_BNI",2572,0.308069842007672,0.691930157992328
+"Flowering","Persia 44 vs Roelfs parent","Persia_44",2572,0.331709205855316,0.668290794144684
+"Flowering","Roelfs BNI vs Roelfs parent","Roelfs_BNI",2572,0.752378972373287,0.247621027626713
+"Stem_elongation","Persia 44 vs Roelfs parent","Persia_44",2572,0.240304333346774,0.759695666653226
+"Stem_elongation","Roelfs BNI vs Roelfs parent","Roelfs_BNI",2572,0.289964958267312,0.710035041732688
+"Tillering","Persia 44 vs Roelfs parent","Persia_44",2572,0.609361385677069,0.390638614322931
+"Tillering","Roelfs BNI vs Roelfs parent","Roelfs_BNI",2572,0.677210112777877,0.322789887222123

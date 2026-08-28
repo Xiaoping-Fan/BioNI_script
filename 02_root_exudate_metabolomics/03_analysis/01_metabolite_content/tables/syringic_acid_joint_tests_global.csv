@@ -1,0 +1,9 @@
+compound,model_type,p_stars,model term,df1,df2,F.ratio,p.value
+syringic_acid,gls_varIdent,***,condition,1,56,41.579,2.810885803830856e-8
+syringic_acid,gls_varIdent,***,stage,3,56,18.942,1.323446984907907e-8
+syringic_acid,gls_varIdent,.,genotype,2,56,2.902,0.063211629590614
+syringic_acid,gls_varIdent,***,condition:stage,3,56,13.667,8.401056387450854e-7
+syringic_acid,gls_varIdent,n.s.,condition:genotype,2,56,1.938,0.15348650104125353
+syringic_acid,gls_varIdent,*,stage:genotype,6,56,2.409,0.03849412870333202
+syringic_acid,gls_varIdent,*,condition:stage:genotype,6,56,2.805,0.018586652478945326
+syringic_acid,gls_varIdent,,(confounded),0,56,NA,NA

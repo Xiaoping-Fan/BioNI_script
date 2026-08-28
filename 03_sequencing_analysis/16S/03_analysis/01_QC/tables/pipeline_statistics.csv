@@ -1,0 +1,7 @@
+"step","n_samples","n_ASVs","total_reads","reads_retained_percent","n_flagged"
+"Aligned input tables",115,9598,10364811,100,NA
+"ASVs renamed",115,9598,10364811,100,NA
+"Singleton ASVs removed",115,9460,10364673,99.9986685719595,NA
+"Mitochondria and chloroplast ASVs removed",115,9451,10364505,99.9970477030406,NA
+"Missing taxonomy checked",115,9451,10364505,99.9970477030406,7
+"Final clean data",115,9451,10364505,99.9970477030406,NA

@@ -1,0 +1,2 @@
+compound,n,model_type,formula,variance_group,AIC_equal,AIC_varIdent
+DIBOA_Glc,87,gls_equal_variance,value ~ condition * stage * genotype,equal,19.470432872783633,NA

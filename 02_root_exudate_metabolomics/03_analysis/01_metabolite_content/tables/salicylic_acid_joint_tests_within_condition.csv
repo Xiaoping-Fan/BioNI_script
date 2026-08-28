@@ -1,0 +1,9 @@
+compound,model_type,p_stars,model term,condition,df1,df2,F.ratio,p.value
+salicylic_acid,gls_varIdent,**,stage,Soil,3,56,4.771,0.004957466957559274
+salicylic_acid,gls_varIdent,n.s.,stage,Hydroponics,3,56,1.147,0.33807715406260264
+salicylic_acid,gls_varIdent,**,genotype,Soil,2,56,5.301,0.007791893757228776
+salicylic_acid,gls_varIdent,n.s.,genotype,Hydroponics,2,56,0.321,0.726535523477039
+salicylic_acid,gls_varIdent,**,stage:genotype,Soil,6,56,4.091,0.0017970091767220107
+salicylic_acid,gls_varIdent,n.s.,stage:genotype,Hydroponics,6,56,1.428,0.22019148206307726
+salicylic_acid,gls_varIdent,,(confounded),Soil,0,56,NA,NA
+salicylic_acid,gls_varIdent,,(confounded),Hydroponics,0,56,NA,NA

@@ -1,0 +1,19 @@
+"genotype","stage_1","stage_2","stage_pair","n_ASVs","r","dissimilarity"
+"Persia_44","Tillering","Stem_elongation","Tillering vs Stem_elongation",2572,0.15991666092295,0.84008333907705
+"Persia_44","Tillering","Booting","Tillering vs Booting",2572,0.163359865718201,0.836640134281799
+"Persia_44","Tillering","Flowering","Tillering vs Flowering",2572,0.0838370145927747,0.916162985407225
+"Persia_44","Stem_elongation","Booting","Stem_elongation vs Booting",2572,0.22381713986728,0.77618286013272
+"Persia_44","Stem_elongation","Flowering","Stem_elongation vs Flowering",2572,0.195644904059152,0.804355095940848
+"Persia_44","Booting","Flowering","Booting vs Flowering",2572,0.108863532988407,0.891136467011593
+"Roelfs_BNI","Tillering","Stem_elongation","Tillering vs Stem_elongation",2572,0.199266263242792,0.800733736757208
+"Roelfs_BNI","Tillering","Booting","Tillering vs Booting",2572,0.164288282160399,0.835711717839601
+"Roelfs_BNI","Tillering","Flowering","Tillering vs Flowering",2572,0.0486489935755603,0.95135100642444
+"Roelfs_BNI","Stem_elongation","Booting","Stem_elongation vs Booting",2572,0.331599819251483,0.668400180748517
+"Roelfs_BNI","Stem_elongation","Flowering","Stem_elongation vs Flowering",2572,0.348547091308549,0.651452908691451
+"Roelfs_BNI","Booting","Flowering","Booting vs Flowering",2572,0.342584122845982,0.657415877154018
+"Roelfs_parent","Tillering","Stem_elongation","Tillering vs Stem_elongation",2572,0.243940722967365,0.756059277032635
+"Roelfs_parent","Tillering","Booting","Tillering vs Booting",2572,0.248197908806256,0.751802091193744
+"Roelfs_parent","Tillering","Flowering","Tillering vs Flowering",2572,0.0911868635898066,0.908813136410193
+"Roelfs_parent","Stem_elongation","Booting","Stem_elongation vs Booting",2572,0.33971524122578,0.66028475877422
+"Roelfs_parent","Stem_elongation","Flowering","Stem_elongation vs Flowering",2572,0.199713833825597,0.800286166174403
+"Roelfs_parent","Booting","Flowering","Booting vs Flowering",2572,0.341394913178048,0.658605086821952

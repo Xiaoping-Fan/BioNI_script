@@ -1,6 +1,6 @@
 ---
 title: "02 — Inhibition Standardisation"
-subtitle: "BNI Indicator Analysis · NA handling and [0,1] / [-1,1] normalisation of inhibition traits"
+subtitle: "BNI Indicator Analysis · NA handling and [0,1] normalisation of inhibition traits"
 author: "Xiaoping Fan"
 date: "`r Sys.Date()`"
 output:
@@ -20,8 +20,8 @@ knitr::opts_chunk$set(
 )
 
 library(here)
-source(here("R", "config.R"))
-source(here("R", "utils.R"))
+source(here::here("R", "config.R"))
+source(here::here("R", "utils.R"))
 
 library(dplyr)
 library(tidyr)
@@ -32,15 +32,14 @@ library(knitr)
 library(kableExtra)
 
 paths         <- get_paths("02_standardisation")
-processed_dir <- file.path(BASE_DIR, "00_input", "02_processed")
+processed_dir <- here::here("00_input", "02_processed")
 ```
 
 ---
 
 ## Purpose
 
-This document standardises the BNI inhibition traits for the radar chart path
-(`06_radar_chart.Rmd`, `07_radar_stats.Rmd`).
+This document standardises the BNI inhibition traits for the radar chart.
 
 **Scope:** only the 11 inhibition trait columns (`inhibition_traits`). All other
 traits (biomass, C/N, soil, microbial abundance) remain on the raw scale and

@@ -382,6 +382,81 @@ cld_from_emm <- function(emm,
     ))), cld)
 }
 
+# Stage comparisons within each condition x genotype combination.
+# CLD letters are relabelled so that the highest estimated marginal mean
+# receives "a", consistent with the existing genotype-within-stage CLDs.
+stage_cld_from_model <- function(model,
+                                 data = attr(model, "model_data"),
+                                 adjust = "tukey",
+                                 letters = "abcdefghijklmnopqrstuvwxyz") {
+  by_variables <- intersect(c("condition", "genotype"), names(data))
+  
+  stage_emm <- emmeans::emmeans(
+    model,
+    specs = "stage",
+    by = by_variables,
+    data = data,
+    mode = EMM_MODE
+  )
+  
+  output <- as.data.frame(
+    multcomp::cld(stage_emm, Letters = letters, adjust = adjust)
+  )
+  
+  if (length(by_variables)) {
+    output <- output |>
+      group_by(across(all_of(by_variables))) |>
+      group_modify(~ relabel_cld_group(.x, letters)) |>
+      ungroup()
+  } else {
+    output <- relabel_cld_group(output, letters)
+  }
+  
+  output |>
+    transmute(
+      across(any_of(c("condition", "genotype", "stage"))),
+      emmean, SE, df,
+      across(any_of(c("lower.CL", "upper.CL"))),
+      cld = cld
+    )
+}
+
+
+condition_joint_p_label <- function(joint_tests, condition_value = NULL) {
+  data <- joint_tests
+  
+  if (!is.null(condition_value) && "condition" %in% names(data)) {
+    data <- data |>
+      filter(as.character(condition) == condition_value)
+  }
+  
+  term_column <- grep(
+    "model.*term", names(data), value = TRUE, ignore.case = TRUE
+  )[1]
+  
+  if (is.na(term_column) || !"p.value" %in% names(data) || !nrow(data)) {
+    return("")
+  }
+  
+  wanted_terms <- c("stage", "genotype", "stage:genotype")
+  display_labels <- c("Stage", "Genotype", "Stage × genotype")
+  
+  rows <- match(wanted_terms, as.character(data[[term_column]]))
+  keep <- !is.na(rows)
+  
+  if (!any(keep)) {
+    return("")
+  }
+  
+  paste0(
+    display_labels[keep],
+    ": p ",
+    vapply(data$p.value[rows[keep]], format_p, character(1)),
+    collapse = "\n"
+  )
+}
+
+
 diagnose_model <- function(model) {
   model_data <- attr(model, "model_data")
   model_info <- attr(model, "model_info")
@@ -950,26 +1025,116 @@ make_composite_bar_plot <- function(summary_data,
     theme_bni( base_size = 7, x_angle = 25, legend_pos = "right" )
 }
 
-make_composite_line_plot <- function(summary_data, condition_value) {
+# make_composite_line_plot <- function(summary_data, condition_value) {
+#   data <- summary_data |>
+#     filter(as.character(condition) == condition_value)
+# 
+#   ggplot(data, aes(stage, mean, group = genotype, colour = genotype)) +
+#     geom_line(linewidth = 0.25) +
+#     geom_point(size = 1.2) +
+#     geom_errorbar(aes(ymin = mean - se, ymax = mean + se), width = 0.08, linewidth = 0.25) +
+#     scale_colour_manual(
+#       values = planted_cols,
+#       limits = planted_genotypes,
+#       breaks = planted_genotypes,
+#       drop = FALSE,
+#       name = "Genotype"
+#     ) +
+#     ggh4x::force_panelsizes(rows = unit(3.5, "cm"), cols = unit(3.5, "cm")) +
+#     scale_y_continuous(limits = c(0, 1), breaks = seq(0, 1, by = 0.25),
+#                        expand = expansion(mult = c(0, 0.03))) +
+#     labs(x = NULL, y = "Composite BNI index", title = condition_value) +
+#     theme_bni( base_size = 7, x_angle = 25, legend_pos = "right" ) +
+#     theme(plot.title = element_text(size = 7, face = "plain"))
+# }
+
+make_composite_line_plot <- function(summary_data,
+                                     condition_value,
+                                     stage_cld_data = NULL,
+                                     condition_joint_tests = NULL) {
   data <- summary_data |>
     filter(as.character(condition) == condition_value)
-
-  ggplot(data, aes(stage, mean, group = genotype, colour = genotype)) +
+  
+  # Fixed vertical order requested for stage-within-genotype CLDs:
+  # Roelfs BNI (top), Persia 44, Roelfs parent (bottom).
+  cld_order <- c("Roelfs_BNI", "Persia_44", "Roelfs_parent")
+  
+  cld_annotation <- tibble()
+  
+  if (!is.null(stage_cld_data) && nrow(stage_cld_data)) {
+    stage_top <- data |>
+      group_by(stage) |>
+      summarise(y_base = max(mean + replace_na(se, 0), na.rm = TRUE),
+                .groups = "drop")
+    
+    cld_annotation <- stage_cld_data |>
+      filter(as.character(condition) == condition_value) |>
+      mutate(
+        genotype = factor(as.character(genotype), levels = cld_order),
+        stage = factor(as.character(stage), levels = stage_levels)
+      ) |>
+      left_join(stage_top, by = "stage") |>
+      mutate(
+        cld_rank = match(as.character(genotype), cld_order),
+        y_label = y_base + 0.025 +
+          (length(cld_order) - cld_rank) * 0.055
+      ) |>
+      group_by(stage) |>
+      mutate(y_shift = max(0, max(y_label, na.rm = TRUE) - 0.965),
+             y_label = y_label - y_shift) |>
+      ungroup()
+  }
+  
+  joint_annotation <- tibble()
+  
+  if (!is.null(condition_joint_tests) &&
+      nrow(condition_joint_tests)) {
+    joint_text <- condition_joint_p_label(condition_joint_tests, condition_value = condition_value)
+    
+    if (nzchar(joint_text)) {
+      joint_annotation <- tibble(x = -Inf,
+                                 y = Inf,
+                                 label = joint_text)
+    }
+  }
+  
+  plot <- ggplot(data, aes(stage, mean, group = genotype, colour = genotype)) +
     geom_line(linewidth = 0.25) +
     geom_point(size = 1.2) +
-    geom_errorbar(aes(ymin = mean - se, ymax = mean + se), width = 0.08, linewidth = 0.25) +
+    geom_errorbar(aes(ymin = mean - se, ymax = mean + se),
+                  width = 0.08, linewidth = 0.25)
+  
+  if (nrow(cld_annotation)) {
+    plot <- plot +
+      geom_text(
+        data = cld_annotation,
+        aes(stage, y_label, label = cld, colour = genotype),
+        inherit.aes = FALSE, size = 1.93, vjust = 0, show.legend = FALSE
+      )
+  }
+  
+  if (nrow(joint_annotation)) {
+    plot <- plot +
+      geom_text(
+        data = joint_annotation,aes(x, y, label = label), inherit.aes = FALSE,
+        hjust = -0.02, vjust = 1.05, size = 1.55, colour = "black", lineheight = 1.0
+      )
+  }
+  
+  plot +
     scale_colour_manual(
       values = planted_cols,
       limits = planted_genotypes,
       breaks = planted_genotypes,
-      drop = FALSE,
-      name = "Genotype"
+      drop = FALSE, name = "Genotype"
     ) +
     ggh4x::force_panelsizes(rows = unit(3.5, "cm"), cols = unit(3.5, "cm")) +
-    scale_y_continuous(limits = c(0, 1), breaks = seq(0, 1, by = 0.25),
-                       expand = expansion(mult = c(0, 0.03))) +
+    scale_y_continuous(
+      limits = c(0, 1), breaks = seq(0, 1, by = 0.25),
+      expand = expansion(mult = c(0, 0.03))
+    ) +
     labs(x = NULL, y = "Composite BNI index", title = condition_value) +
-    theme_bni( base_size = 7, x_angle = 25, legend_pos = "right" ) +
+    theme_bni(base_size = 7,  x_angle = 25, legend_pos = "right") +
     theme(plot.title = element_text(size = 7, face = "plain"))
 }
 

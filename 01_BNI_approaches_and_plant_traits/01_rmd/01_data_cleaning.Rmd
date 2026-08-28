@@ -39,7 +39,7 @@ library(skimr)
 
 # ── Output paths for this step ───────────────────────────────
 paths         <- get_paths("01_data_cleaning")
-processed_dir <- file.path(BASE_DIR, "00_input", "02_processed")
+processed_dir <- here::here("00_input", "02_processed")
 dir.create(processed_dir, showWarnings = FALSE, recursive = TRUE)
 ```
 
@@ -72,7 +72,7 @@ This document covers **Step 1** of the BNI analysis pipeline:
 # Supported formats: .xlsx (preferred) or .csv.
 # Update the filename below if the master file is renamed.
 
-file_path <- file.path(BASE_DIR, "00_input", "01_raw", "master_bioni_raw.xlsx")
+file_path <- here::here("00_input", "01_raw", "master_bioni_raw.xlsx")
 
 if (grepl("\\.xlsx$", file_path, ignore.case = TRUE)) {
 

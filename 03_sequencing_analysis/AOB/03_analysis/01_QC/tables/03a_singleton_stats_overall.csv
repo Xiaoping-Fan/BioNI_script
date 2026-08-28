@@ -1,0 +1,11 @@
+"metric","value"
+"Total ASVs",36435
+"Singleton ASVs (1 read, 1 sample)",23044
+"Singleton ASV proportion (%)",63.247
+"Non-singleton ASVs",13391
+"Non-singleton ASV proportion (%)",36.753
+"Total reads",3552528
+"Reads in singleton ASVs",23044
+"Singleton read proportion (%)",0.649
+"ASVs retained after singleton removal",13391
+"Reads retained after singleton removal",3529484

@@ -1,0 +1,13 @@
+Figure 3. Targeted metabolomic profiling of root exudates across plant developmental stages. (a–d) Chemical structures and biosynthetic/degradation pathways of root exudate compounds analysed in this study: (a) Benzoxazinoid biosynthesis pathway, (b) Benzoxazinoid degradation pathway, (c) Phenylpropanoid biosynthesis pathway, and (d) Hydroxybenzoic acid pathway. Arrows indicate conversion steps between compounds within each pathway. (e) PCoA of root exudate metabolite profiles across all samples under soil and hydroponic conditions. (f-g) Bubble plots showing the importance scores of individual compounds in soil condition (f) and hydroponic condition (g) for predicting the BNI index under soil (f) and hydroponic (g) conditions, using random forest analysis at each growth stage. Bubble size is proportional to importance score.
+
+Supplementary Fig S9. Stage-wise principal coordinates analysis of root exudate metabolomic profiles in soil- and hydroponically grown wheat. Principal coordinates analysis (PCoA) showing differences in root exudate metabolomic composition among three wheat genotypes across four growth stages under soil and hydroponic conditions. Panels are shown separately for each growth stage within each growth system. Samples are coloured by genotype. The percentage of variation explained by each axis is indicated on the corresponding axis. PERMANOVA statistics are shown in the panels.
+
+Supplementary Fig S10. Stage-dependent variation in the content of selected root exudate metabolites in the three wheat genotypes under soil conditions. Data represent means ± SE. Different letters indicate significant differences among genotypes within each growth stage 
+
+Supplementary Fig S11. Stage-dependent variation in the content of selected root exudate metabolites in the three wheat genotypes under hydroponic conditions. Data represent means ± SE. Different letters indicate significant differences among genotypes within each growth stage
+
+## Statistical wording to add
+
+For Supplementary Figures S10 and S11, genotype differences within each cultivation system and growth stage were evaluated using estimated marginal means from a full-factorial Gaussian GLS model. An equal-variance model was compared with a model allowing condition–stage-specific residual variances (`varIdent`), and the latter was retained when REML AIC improved by more than two units. Pairwise genotype contrasts were Tukey adjusted.
+
+For Figure 3f–g, bubble size represents unscaled permutation importance, calculated as the mean increase in out-of-bag mean squared prediction error after permuting a metabolite. Scores are model-specific and are not percentages; larger positive values indicate a greater contribution to predictive accuracy.

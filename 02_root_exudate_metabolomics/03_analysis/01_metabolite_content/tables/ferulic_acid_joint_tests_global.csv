@@ -1,0 +1,9 @@
+compound,model_type,p_stars,model term,df1,df2,F.ratio,p.value
+ferulic_acid,gls_varIdent,n.s.,condition,1,56,0.125,0.7247088216323601
+ferulic_acid,gls_varIdent,*,stage,3,56,3.385,0.024252775332456282
+ferulic_acid,gls_varIdent,n.s.,genotype,2,56,0.737,0.48305550711412487
+ferulic_acid,gls_varIdent,.,condition:stage,3,56,2.492,0.06939412546225147
+ferulic_acid,gls_varIdent,n.s.,condition:genotype,2,56,1.578,0.21549642052445314
+ferulic_acid,gls_varIdent,.,stage:genotype,6,56,1.943,0.08964118384242759
+ferulic_acid,gls_varIdent,*,condition:stage:genotype,6,56,2.751,0.020522423983333635
+ferulic_acid,gls_varIdent,,(confounded),0,56,NA,NA

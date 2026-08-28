@@ -1,0 +1,99 @@
+"soil_compartment","stage","genotype","taxon_plot","mean_contrib_pct"
+"Rhizosphere","Tillering","Roelfs_parent","NP-Eta",-2.73872589337793
+"Rhizosphere","Tillering","Roelfs_parent","NP-Gamma",-11.6544149264035
+"Rhizosphere","Tillering","Roelfs_parent","NS-Alpha",0.0038101013354277
+"Rhizosphere","Tillering","Roelfs_parent","NS-Beta",0.224851413913582
+"Rhizosphere","Tillering","Roelfs_parent","NS-Delta",4.79856938247348
+"Rhizosphere","Tillering","Roelfs_parent","NS-Gamma",5.19353615920972
+"Rhizosphere","Tillering","Roelfs_parent","NS-Zeta",-0.0138235909318063
+"Rhizosphere","Tillering","Roelfs_parent","NT-Alpha",-2.72208275340802
+"Rhizosphere","Tillering","Roelfs_parent","Unassigned",-0.0467830262413935
+"Rhizosphere","Tillering","Roelfs_BNI","NP-Eta",-8.46936488439808
+"Rhizosphere","Tillering","Roelfs_BNI","NP-Gamma",-32.4019134407348
+"Rhizosphere","Tillering","Roelfs_BNI","NS-Alpha",-0.0117041990656175
+"Rhizosphere","Tillering","Roelfs_BNI","NS-Beta",0.0761687795743978
+"Rhizosphere","Tillering","Roelfs_BNI","NS-Delta",-2.87232012722792
+"Rhizosphere","Tillering","Roelfs_BNI","NS-Gamma",-0.213425270917232
+"Rhizosphere","Tillering","Roelfs_BNI","NT-Alpha",-4.13610665974277
+"Rhizosphere","Tillering","Roelfs_BNI","Unassigned",-0.386572001302566
+"Rhizosphere","Tillering","Persia_44","NP-Eta",-2.28850020924379
+"Rhizosphere","Tillering","Persia_44","NP-Gamma",-7.4231417703616
+"Rhizosphere","Tillering","Persia_44","NS-Alpha",-0.01113804490848
+"Rhizosphere","Tillering","Persia_44","NS-Beta",0.135630082534594
+"Rhizosphere","Tillering","Persia_44","NS-Delta",8.16438732591546
+"Rhizosphere","Tillering","Persia_44","NS-Gamma",1.71312196257746
+"Rhizosphere","Tillering","Persia_44","NT-Alpha",-0.589512018538485
+"Rhizosphere","Tillering","Persia_44","Unassigned",-0.163042343167109
+"Rhizosphere","Stem elongation","Roelfs_parent","NP-Eta",-0.391975466321283
+"Rhizosphere","Stem elongation","Roelfs_parent","NP-Gamma",0.919489923064527
+"Rhizosphere","Stem elongation","Roelfs_parent","NS-Alpha",-0.00737629575614923
+"Rhizosphere","Stem elongation","Roelfs_parent","NS-Beta",-0.103991198381702
+"Rhizosphere","Stem elongation","Roelfs_parent","NS-Delta",-12.3040483129265
+"Rhizosphere","Stem elongation","Roelfs_parent","NS-Gamma",-6.25290727955937
+"Rhizosphere","Stem elongation","Roelfs_parent","NT-Alpha",2.02255338450435
+"Rhizosphere","Stem elongation","Roelfs_parent","Unassigned",-0.161187225916662
+"Rhizosphere","Stem elongation","Roelfs_BNI","NP-Eta",6.978123920429
+"Rhizosphere","Stem elongation","Roelfs_BNI","NP-Gamma",20.1591562471606
+"Rhizosphere","Stem elongation","Roelfs_BNI","NS-Alpha",0.00766152326471786
+"Rhizosphere","Stem elongation","Roelfs_BNI","NS-Beta",-0.0568860047856372
+"Rhizosphere","Stem elongation","Roelfs_BNI","NS-Delta",-1.44742948437606
+"Rhizosphere","Stem elongation","Roelfs_BNI","NS-Gamma",-8.97503047885585
+"Rhizosphere","Stem elongation","Roelfs_BNI","NT-Alpha",15.6690688897822
+"Rhizosphere","Stem elongation","Roelfs_BNI","Unassigned",-0.0570783904441671
+"Rhizosphere","Stem elongation","Persia_44","NP-Eta",0.432674204427592
+"Rhizosphere","Stem elongation","Persia_44","NP-Gamma",1.3343864428598
+"Rhizosphere","Stem elongation","Persia_44","NS-Alpha",-0.0548454131539947
+"Rhizosphere","Stem elongation","Persia_44","NS-Beta",0.158879583483813
+"Rhizosphere","Stem elongation","Persia_44","NS-Delta",-13.1613424843357
+"Rhizosphere","Stem elongation","Persia_44","NS-Gamma",-7.03762803354832
+"Rhizosphere","Stem elongation","Persia_44","NT-Alpha",0.475179770202477
+"Rhizosphere","Stem elongation","Persia_44","Unassigned",-0.230988665083835
+"Rhizosphere","Booting","Roelfs_parent","NP-Eta",-0.139396281154266
+"Rhizosphere","Booting","Roelfs_parent","NP-Gamma",-0.232682974402046
+"Rhizosphere","Booting","Roelfs_parent","NS-Alpha",-0.00694866784817751
+"Rhizosphere","Booting","Roelfs_parent","NS-Beta",0.167896580730269
+"Rhizosphere","Booting","Roelfs_parent","NS-Delta",-4.09775352742917
+"Rhizosphere","Booting","Roelfs_parent","NS-Gamma",-1.50398471722772
+"Rhizosphere","Booting","Roelfs_parent","NT-Alpha",0.774742051394583
+"Rhizosphere","Booting","Roelfs_parent","Unassigned",-0.10653421651279
+"Rhizosphere","Booting","Roelfs_BNI","NP-Eta",6.45418733282347
+"Rhizosphere","Booting","Roelfs_BNI","NP-Gamma",11.5078005146596
+"Rhizosphere","Booting","Roelfs_BNI","NS-Alpha",-0.0140734566672355
+"Rhizosphere","Booting","Roelfs_BNI","NS-Beta",0.00716433473038481
+"Rhizosphere","Booting","Roelfs_BNI","NS-Delta",8.37761466859136
+"Rhizosphere","Booting","Roelfs_BNI","NS-Gamma",-4.94308240149743
+"Rhizosphere","Booting","Roelfs_BNI","NT-Alpha",23.5780217905432
+"Rhizosphere","Booting","Roelfs_BNI","Unassigned",-0.00492562617464037
+"Rhizosphere","Booting","Persia_44","NP-Eta",1.36746057455339
+"Rhizosphere","Booting","Persia_44","NP-Gamma",1.06912887888825
+"Rhizosphere","Booting","Persia_44","NS-Alpha",-0.051782965291285
+"Rhizosphere","Booting","Persia_44","NS-Beta",-0.0686726348665138
+"Rhizosphere","Booting","Persia_44","NS-Delta",1.44971063556525
+"Rhizosphere","Booting","Persia_44","NS-Gamma",-3.54421273577609
+"Rhizosphere","Booting","Persia_44","NS-Zeta",-0.00199002543982444
+"Rhizosphere","Booting","Persia_44","NT-Alpha",3.27480477908068
+"Rhizosphere","Booting","Persia_44","Unassigned",-0.148928279201802
+"Rhizosphere","Flowering","Roelfs_parent","NP-Eta",11.0242644720932
+"Rhizosphere","Flowering","Roelfs_parent","NP-Gamma",8.91849751413639
+"Rhizosphere","Flowering","Roelfs_parent","NS-Alpha",0.00367024581835564
+"Rhizosphere","Flowering","Roelfs_parent","NS-Beta",-0.0683460195024374
+"Rhizosphere","Flowering","Roelfs_parent","NS-Delta",5.00897598657605
+"Rhizosphere","Flowering","Roelfs_parent","NS-Gamma",-3.36416237370186
+"Rhizosphere","Flowering","Roelfs_parent","NT-Alpha",36.6175826326173
+"Rhizosphere","Flowering","Roelfs_parent","Unassigned",0.0530595774268367
+"Rhizosphere","Flowering","Roelfs_BNI","NP-Eta",11.0003871434373
+"Rhizosphere","Flowering","Roelfs_BNI","NP-Gamma",9.06344935159137
+"Rhizosphere","Flowering","Roelfs_BNI","NS-Alpha",-0.0132205579939877
+"Rhizosphere","Flowering","Roelfs_BNI","NS-Beta",-0.0405168782564217
+"Rhizosphere","Flowering","Roelfs_BNI","NS-Delta",-4.24759023649877
+"Rhizosphere","Flowering","Roelfs_BNI","NS-Gamma",-5.29828679563521
+"Rhizosphere","Flowering","Roelfs_BNI","NT-Alpha",36.7338568701561
+"Rhizosphere","Flowering","Roelfs_BNI","Unassigned",-0.00393549724186014
+"Rhizosphere","Flowering","Persia_44","NP-Eta",6.76565991675306
+"Rhizosphere","Flowering","Persia_44","NP-Gamma",12.647368618997
+"Rhizosphere","Flowering","Persia_44","NS-Alpha",-0.00286679340098619
+"Rhizosphere","Flowering","Persia_44","NS-Beta",0.0229598303741093
+"Rhizosphere","Flowering","Persia_44","NS-Delta",5.97362355894932
+"Rhizosphere","Flowering","Persia_44","NS-Gamma",-0.24571590483426
+"Rhizosphere","Flowering","Persia_44","NT-Alpha",26.3165819068123
+"Rhizosphere","Flowering","Persia_44","Unassigned",0.103545014796286

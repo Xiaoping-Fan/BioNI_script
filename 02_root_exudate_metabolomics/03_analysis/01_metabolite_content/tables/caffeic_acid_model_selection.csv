@@ -1,0 +1,2 @@
+compound,n,model_type,formula,variance_group,AIC_equal,AIC_varIdent
+caffeic_acid,87,gls_varIdent,value ~ condition * stage * genotype,condition_stage,543.1257055065917,453.86420083290585

@@ -1,0 +1,47 @@
+"condition","genotype","stage","replicate","pot_id","radar_area","radar_area_norm"
+"Soil","Persia_44","Tillering",1,"P_S_02",0.364760431045315,0.133298886460752
+"Soil","Persia_44","Tillering",2,"P_S_10",0.708094629129222,0.258767721326764
+"Soil","Persia_44","Tillering",3,"P_S_16",0.508574193044126,0.185854516678744
+"Soil","Persia_44","Tillering",4,"P_S_17",0.557335317900503,0.203673893707392
+"Soil","Persia_44","Stem elongation",1,"P_S_01",0.743492793301369,0.271703707429697
+"Soil","Persia_44","Stem elongation",2,"P_S_04",1.14146065929728,0.417137994894462
+"Soil","Persia_44","Stem elongation",3,"P_S_11",1.17148462646915,0.428110022149928
+"Soil","Persia_44","Stem elongation",4,"P_S_12",0.700334052489026,0.255931678443859
+"Soil","Persia_44","Booting",1,"P_S_03",0.484875953891506,0.177194177943339
+"Soil","Persia_44","Booting",2,"P_S_06",0.425246783886629,0.155403157630498
+"Soil","Persia_44","Booting",3,"P_S_08",0.431363981650988,0.157638640377112
+"Soil","Persia_44","Booting",4,"P_S_19",0.612503078254847,0.223834526270232
+"Soil","Persia_44","Flowering",1,"P_S_05",0.673376612836263,0.246080290020919
+"Soil","Persia_44","Flowering",2,"P_S_21",0.734315622615431,0.268349981177674
+"Soil","Persia_44","Flowering",3,"P_S_22",0.530760252149948,0.193962240878114
+"Soil","Roelfs_BNI","Tillering",1,"N_S_07",0.245210185651888,0.0896101712638074
+"Soil","Roelfs_BNI","Tillering",2,"N_S_10",0.357792411371365,0.130752477408892
+"Soil","Roelfs_BNI","Tillering",3,"N_S_11",0.298700460937116,0.109157779845052
+"Soil","Roelfs_BNI","Tillering",4,"N_S_17",0.453335798823915,0.165668071514358
+"Soil","Roelfs_BNI","Stem elongation",1,"N_S_15",0.764131869716447,0.279246098735201
+"Soil","Roelfs_BNI","Stem elongation",2,"N_S_19",0.719593865680231,0.262970028641199
+"Soil","Roelfs_BNI","Stem elongation",3,"N_S_21",0.858156982787043,0.313606851176849
+"Soil","Roelfs_BNI","Stem elongation",4,"N_S_22",0.771773988389359,0.282038852067521
+"Soil","Roelfs_BNI","Booting",1,"N_S_02",0.752493006754428,0.274992766025674
+"Soil","Roelfs_BNI","Booting",2,"N_S_05",0.836207972503216,0.305585754641336
+"Soil","Roelfs_BNI","Booting",3,"N_S_14",0.948528751380247,0.34663251705415
+"Soil","Roelfs_BNI","Booting",4,"N_S_20",0.738800397708239,0.269988907648358
+"Soil","Roelfs_BNI","Flowering",1,"N_S_04",1.04709309515431,0.382652096349431
+"Soil","Roelfs_BNI","Flowering",2,"N_S_06",1.13998253349692,0.416597825220161
+"Soil","Roelfs_BNI","Flowering",3,"N_S_08",1.26731098245451,0.463129024923431
+"Soil","Roelfs_BNI","Flowering",4,"N_S_18",1.14297854329491,0.417692693895342
+"Soil","Roelfs_parent","Tillering",1,"R_S_02",0.240360480857896,0.0878378840481959
+"Soil","Roelfs_parent","Tillering",2,"R_S_04",0.289844981716075,0.105921613257963
+"Soil","Roelfs_parent","Tillering",3,"R_S_07",0.352263458275059,0.128731964139623
+"Soil","Roelfs_parent","Tillering",4,"R_S_15",0.364923985474874,0.133358656165688
+"Soil","Roelfs_parent","Stem elongation",1,"R_S_05",0.220670969743294,0.0806425040586188
+"Soil","Roelfs_parent","Stem elongation",2,"R_S_12",0.341130744532701,0.124663599758953
+"Soil","Roelfs_parent","Stem elongation",3,"R_S_17",0.22406998162676,0.0818846467379506
+"Soil","Roelfs_parent","Stem elongation",4,"R_S_22",0.244323852455481,0.0892862676326604
+"Soil","Roelfs_parent","Booting",1,"R_S_08",0.276890520167457,0.101187505190976
+"Soil","Roelfs_parent","Booting",2,"R_S_13",0.330461470552677,0.120764595865339
+"Soil","Roelfs_parent","Booting",3,"R_S_20",0.304609327019215,0.111317129385057
+"Soil","Roelfs_parent","Booting",4,"R_S_21",0.466305506528535,0.170407751171476
+"Soil","Roelfs_parent","Flowering",1,"R_S_01",0.318830055973772,0.116513985109978
+"Soil","Roelfs_parent","Flowering",2,"R_S_03",0.472282927486119,0.172592153562026
+"Soil","Roelfs_parent","Flowering",3,"R_S_11",0.491516798388279,0.179621023349903

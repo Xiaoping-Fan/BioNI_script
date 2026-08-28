@@ -1,0 +1,9 @@
+compound,model_type,p_stars,model term,condition,df1,df2,F.ratio,p.value
+BOA,gls_varIdent,***,stage,Soil,3,56,6.52,7.336779483145279e-4
+BOA,gls_varIdent,***,stage,Hydroponics,3,56,11.296,6.71893459106692e-6
+BOA,gls_varIdent,***,genotype,Soil,2,56,8.635,5.38650441917146e-4
+BOA,gls_varIdent,**,genotype,Hydroponics,2,56,5.915,0.004672762919054095
+BOA,gls_varIdent,**,stage:genotype,Soil,6,56,3.257,0.008108520434280902
+BOA,gls_varIdent,**,stage:genotype,Hydroponics,6,56,3.183,0.009283463747082768
+BOA,gls_varIdent,,(confounded),Soil,0,56,NA,NA
+BOA,gls_varIdent,,(confounded),Hydroponics,0,56,NA,NA

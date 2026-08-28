@@ -1,0 +1,8 @@
+item,value
+input_samples,92
+aligned_samples,87
+input_metabolites,26
+retained_metabolites,26
+all_NA_sample_columns_removed,5
+zero_variance_metabolites_removed,0
+remaining_NA_cells,0

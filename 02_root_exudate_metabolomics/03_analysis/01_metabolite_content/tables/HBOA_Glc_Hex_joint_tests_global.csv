@@ -1,0 +1,9 @@
+compound,model_type,p_stars,model term,df1,df2,F.ratio,p.value
+HBOA_Glc_Hex,gls_varIdent,**,condition,1,56,9.576,0.0030743314320592127
+HBOA_Glc_Hex,gls_varIdent,n.s.,stage,3,56,1.819,0.15417837038506987
+HBOA_Glc_Hex,gls_varIdent,*,genotype,2,56,3.593,0.034026143406551815
+HBOA_Glc_Hex,gls_varIdent,*,condition:stage,3,56,3.183,0.03072221574454449
+HBOA_Glc_Hex,gls_varIdent,n.s.,condition:genotype,2,56,0.317,0.7297184520556241
+HBOA_Glc_Hex,gls_varIdent,n.s.,stage:genotype,6,56,0.91,0.4947171417218065
+HBOA_Glc_Hex,gls_varIdent,n.s.,condition:stage:genotype,6,56,1.807,0.11431813296192658
+HBOA_Glc_Hex,gls_varIdent,,(confounded),0,56,NA,NA

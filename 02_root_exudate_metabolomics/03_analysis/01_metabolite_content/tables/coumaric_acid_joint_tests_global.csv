@@ -1,0 +1,9 @@
+compound,model_type,p_stars,model term,df1,df2,F.ratio,p.value
+coumaric_acid,gls_varIdent,n.s.,condition,1,56,0.522,0.47298730520576204
+coumaric_acid,gls_varIdent,***,stage,3,56,21.311,2.4576459328579015e-9
+coumaric_acid,gls_varIdent,n.s.,genotype,2,56,0.162,0.8506627345971792
+coumaric_acid,gls_varIdent,n.s.,condition:stage,3,56,0.666,0.5765989514897154
+coumaric_acid,gls_varIdent,.,condition:genotype,2,56,2.513,0.09008738009113315
+coumaric_acid,gls_varIdent,n.s.,stage:genotype,6,56,1.377,0.23992842035310125
+coumaric_acid,gls_varIdent,***,condition:stage:genotype,6,56,6.2,4.914993931667863e-5
+coumaric_acid,gls_varIdent,,(confounded),0,56,NA,NA

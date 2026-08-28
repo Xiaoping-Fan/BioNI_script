@@ -1,0 +1,9 @@
+compound,model_type,p_stars,model term,df1,df2,F.ratio,p.value
+chlorogenic_acid,gls_varIdent,.,condition,1,56,3.259,0.07641711364334501
+chlorogenic_acid,gls_varIdent,n.s.,stage,3,56,1.348,0.26821121516415164
+chlorogenic_acid,gls_varIdent,n.s.,genotype,2,56,0.268,0.765785611530895
+chlorogenic_acid,gls_varIdent,n.s.,condition:stage,3,56,2.112,0.10893364431784555
+chlorogenic_acid,gls_varIdent,n.s.,condition:genotype,2,56,0.028,0.9722229582594937
+chlorogenic_acid,gls_varIdent,n.s.,stage:genotype,6,56,1.59,0.16713330992441122
+chlorogenic_acid,gls_varIdent,*,condition:stage:genotype,6,56,2.292,0.047635555598944467
+chlorogenic_acid,gls_varIdent,,(confounded),0,56,NA,NA

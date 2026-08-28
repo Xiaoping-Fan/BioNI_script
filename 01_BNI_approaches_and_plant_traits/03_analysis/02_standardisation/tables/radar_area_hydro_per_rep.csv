@@ -1,0 +1,47 @@
+"condition","genotype","stage","replicate","pot_id","radar_area","radar_area_norm"
+"Hydroponics","Persia_44","Tillering",1,"P_H_03",0.125234625489505,0.0526717911475363
+"Hydroponics","Persia_44","Tillering",2,"P_H_06",0.0572555791485754,0.0240808314406445
+"Hydroponics","Persia_44","Tillering",3,"P_H_09",0.106531306079053,0.0448054576163557
+"Hydroponics","Persia_44","Tillering",4,"P_H_20",0.233048848591016,0.0980168242782707
+"Hydroponics","Persia_44","Stem elongation",1,"P_H_04",0.821604942870904,0.345554624270478
+"Hydroponics","Persia_44","Stem elongation",2,"P_H_08",0.738853121701446,0.310750458691836
+"Hydroponics","Persia_44","Stem elongation",3,"P_H_16",0.823529688867228,0.346364143353034
+"Hydroponics","Persia_44","Stem elongation",4,"P_H_17",0.902571370295246,0.379607880217768
+"Hydroponics","Persia_44","Booting",1,"P_H_12",0.591367619210438,0.248720284894998
+"Hydroponics","Persia_44","Booting",2,"P_H_13",0.511289889748672,0.215040801882271
+"Hydroponics","Persia_44","Booting",3,"P_H_21",0.520413388162307,0.218878007456205
+"Hydroponics","Persia_44","Flowering",1,"P_H_02",1.27968408436955,0.538215789469406
+"Hydroponics","Persia_44","Flowering",2,"P_H_11",0.949810792974467,0.399476067594578
+"Hydroponics","Persia_44","Flowering",3,"P_H_14",0.618735189813436,0.260230671558289
+"Hydroponics","Persia_44","Flowering",4,"P_H_18",0.711160869020864,0.299103515652759
+"Hydroponics","Roelfs_BNI","Tillering",1,"N_H_11",0.434236198700736,0.182633183732258
+"Hydroponics","Roelfs_BNI","Tillering",2,"N_H_12",0.468009942383779,0.196837909993789
+"Hydroponics","Roelfs_BNI","Tillering",3,"N_H_13",0.207633665495132,0.0873275822993023
+"Hydroponics","Roelfs_BNI","Tillering",4,"N_H_17",0.407351611371669,0.171325932535959
+"Hydroponics","Roelfs_BNI","Stem elongation",1,"N_H_04",0.777294717170903,0.326918412882069
+"Hydroponics","Roelfs_BNI","Stem elongation",2,"N_H_18",0.964394567409535,0.405609782756693
+"Hydroponics","Roelfs_BNI","Stem elongation",3,"N_H_20",0.836260278983243,0.351718437192734
+"Hydroponics","Roelfs_BNI","Booting",1,"N_H_05",0.686368473090782,0.288676208545223
+"Hydroponics","Roelfs_BNI","Booting",2,"N_H_06",0.692731704863529,0.291352487678469
+"Hydroponics","Roelfs_BNI","Booting",3,"N_H_09",0.661758737403911,0.27832572557593
+"Hydroponics","Roelfs_BNI","Booting",4,"N_H_14",0.601710328036582,0.253070271945793
+"Hydroponics","Roelfs_BNI","Flowering",1,"N_H_07",1.14863950236004,0.483100418399771
+"Hydroponics","Roelfs_BNI","Flowering",2,"N_H_10",1.42493986871439,0.599308177505688
+"Hydroponics","Roelfs_BNI","Flowering",3,"N_H_15",1.21768611531775,0.512140380494424
+"Hydroponics","Roelfs_BNI","Flowering",4,"N_H_19",1.33772066523983,0.562625098433025
+"Hydroponics","Roelfs_parent","Tillering",1,"R_H_02",0.128739910030758,0.0541460608596699
+"Hydroponics","Roelfs_parent","Tillering",2,"R_H_06",0.187517700938147,0.078867111564988
+"Hydroponics","Roelfs_parent","Tillering",3,"R_H_20",0.142360700889694,0.0598747596806385
+"Hydroponics","Roelfs_parent","Tillering",4,"R_H_21",0.115616265546207,0.048626454291735
+"Hydroponics","Roelfs_parent","Stem elongation",1,"R_H_12",0.470269304957145,0.197788163752489
+"Hydroponics","Roelfs_parent","Stem elongation",2,"R_H_14",0.505402971708946,0.212564853107888
+"Hydroponics","Roelfs_parent","Stem elongation",3,"R_H_15",0.380209208801399,0.159910248144876
+"Hydroponics","Roelfs_parent","Stem elongation",4,"R_H_19",0.37243475310189,0.156640429552057
+"Hydroponics","Roelfs_parent","Booting",1,"R_H_01",0.260173484093357,0.109425036109048
+"Hydroponics","Roelfs_parent","Booting",2,"R_H_04",0.347023607129948,0.145952885526417
+"Hydroponics","Roelfs_parent","Booting",3,"R_H_05",0.427735032689466,0.179898891542517
+"Hydroponics","Roelfs_parent","Booting",4,"R_H_11",0.230346159399229,0.0968801140426623
+"Hydroponics","Roelfs_parent","Flowering",1,"R_H_03",0.307358587634556,0.129270377677185
+"Hydroponics","Roelfs_parent","Flowering",2,"R_H_09",0.263118242788203,0.110663557119899
+"Hydroponics","Roelfs_parent","Flowering",3,"R_H_10",0.25512716090686,0.107302628828289
+"Hydroponics","Roelfs_parent","Flowering",4,"R_H_13",0.207001979813683,0.087061904846648

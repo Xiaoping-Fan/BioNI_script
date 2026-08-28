@@ -1,0 +1,9 @@
+compound,model_type,p_stars,model term,df1,df2,F.ratio,p.value
+caffeic_acid,gls_varIdent,.,condition,1,56,3.629,0.06191403537979918
+caffeic_acid,gls_varIdent,**,stage,3,56,5.213,0.0030285209230354305
+caffeic_acid,gls_varIdent,.,genotype,2,56,2.423,0.09792896371112673
+caffeic_acid,gls_varIdent,*,condition:stage,3,56,3.103,0.03377278478311416
+caffeic_acid,gls_varIdent,.,condition:genotype,2,56,2.556,0.08661926520922464
+caffeic_acid,gls_varIdent,.,stage:genotype,6,56,1.961,0.08674998790109142
+caffeic_acid,gls_varIdent,n.s.,condition:stage:genotype,6,56,1.86,0.10404360850598283
+caffeic_acid,gls_varIdent,,(confounded),0,56,NA,NA

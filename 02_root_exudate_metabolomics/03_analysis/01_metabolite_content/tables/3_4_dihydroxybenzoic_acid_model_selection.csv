@@ -1,0 +1,2 @@
+compound,n,model_type,formula,variance_group,AIC_equal,AIC_varIdent
+3_4_dihydroxybenzoic_acid,87,gls_varIdent,value ~ condition * stage * genotype,condition_stage,831.3457022076869,720.5974837995783

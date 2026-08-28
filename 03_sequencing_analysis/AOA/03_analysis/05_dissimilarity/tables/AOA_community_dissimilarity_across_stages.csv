@@ -1,0 +1,19 @@
+"genotype","stage_1","stage_2","stage_pair","n_ASVs","r","dissimilarity"
+"Persia_44","Tillering","Stem_elongation","Tillering vs Stem_elongation",2356,0.134104115258858,0.865895884741142
+"Persia_44","Tillering","Booting","Tillering vs Booting",2356,0.031133476070371,0.968866523929629
+"Persia_44","Tillering","Flowering","Tillering vs Flowering",2356,0.00745149688085706,0.992548503119143
+"Persia_44","Stem_elongation","Booting","Stem_elongation vs Booting",2356,0.0678986501158692,0.932101349884131
+"Persia_44","Stem_elongation","Flowering","Stem_elongation vs Flowering",2356,0.177738891498163,0.822261108501837
+"Persia_44","Booting","Flowering","Booting vs Flowering",2356,0.117366109466309,0.882633890533691
+"Roelfs_BNI","Tillering","Stem_elongation","Tillering vs Stem_elongation",2356,-0.253262642419964,1.25326264241996
+"Roelfs_BNI","Tillering","Booting","Tillering vs Booting",2356,-0.211085289090575,1.21108528909057
+"Roelfs_BNI","Tillering","Flowering","Tillering vs Flowering",2356,-0.285542564004126,1.28554256400413
+"Roelfs_BNI","Stem_elongation","Booting","Stem_elongation vs Booting",2356,0.636641397637109,0.363358602362891
+"Roelfs_BNI","Stem_elongation","Flowering","Stem_elongation vs Flowering",2356,0.642838054126587,0.357161945873413
+"Roelfs_BNI","Booting","Flowering","Booting vs Flowering",2356,0.714654619448853,0.285345380551147
+"Roelfs_parent","Tillering","Stem_elongation","Tillering vs Stem_elongation",2356,0.010493330391608,0.989506669608392
+"Roelfs_parent","Tillering","Booting","Tillering vs Booting",2356,0.0184427562269128,0.981557243773087
+"Roelfs_parent","Tillering","Flowering","Tillering vs Flowering",2356,-0.270661703586555,1.27066170358656
+"Roelfs_parent","Stem_elongation","Booting","Stem_elongation vs Booting",2356,0.0955060341168692,0.904493965883131
+"Roelfs_parent","Stem_elongation","Flowering","Stem_elongation vs Flowering",2356,0.0820715248542963,0.917928475145704
+"Roelfs_parent","Booting","Flowering","Booting vs Flowering",2356,0.0239551526879321,0.976044847312068

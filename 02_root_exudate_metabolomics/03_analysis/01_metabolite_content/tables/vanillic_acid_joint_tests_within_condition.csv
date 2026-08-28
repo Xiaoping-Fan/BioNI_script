@@ -1,0 +1,9 @@
+compound,model_type,p_stars,model term,condition,df1,df2,F.ratio,p.value
+vanillic_acid,gls_varIdent,n.s.,stage,Soil,3,56,1.929,0.13538079950707366
+vanillic_acid,gls_varIdent,*,stage,Hydroponics,3,56,3.433,0.02293440231246647
+vanillic_acid,gls_varIdent,n.s.,genotype,Soil,2,56,0.12,0.8868860183687384
+vanillic_acid,gls_varIdent,n.s.,genotype,Hydroponics,2,56,0.932,0.39987819497573496
+vanillic_acid,gls_varIdent,***,stage:genotype,Soil,6,56,10.25,1.2350182238053167e-7
+vanillic_acid,gls_varIdent,*,stage:genotype,Hydroponics,6,56,2.498,0.03265238532683771
+vanillic_acid,gls_varIdent,,(confounded),Soil,0,56,NA,NA
+vanillic_acid,gls_varIdent,,(confounded),Hydroponics,0,56,NA,NA

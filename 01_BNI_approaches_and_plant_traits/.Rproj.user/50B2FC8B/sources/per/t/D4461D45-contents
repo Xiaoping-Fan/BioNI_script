@@ -1,0 +1,1449 @@
+---
+title: "02_percent_change_vs_parent_by_rep"
+output: html_document
+---
+
+# Percentage calculation
+```{r setup, message=FALSE, warning=FALSE}
+# ============================================================
+# 0) Packages
+# ============================================================
+library(dplyr)
+library(tidyr)
+library(purrr)
+library(readr)
+library(stringr)
+
+select <- dplyr::select
+filter <- dplyr::filter
+mutate <- dplyr::mutate
+rename <- dplyr::rename
+summarise <- dplyr::summarise
+
+# ============================================================
+# 1) Global settings
+# ============================================================
+line_levels    <- c("Roelfs_parent", "Roelfs_BNI", "Persia_44")
+stage_levels   <- c("Tillering", "Stem elongation", "Booting", "Flowering")
+system_levels  <- c("Soil", "Hydroponics")
+
+# Output dirs (tables only)
+stats_outdir <- "results/stats/percent_change_vs_parent"
+dir.create(stats_outdir, recursive = TRUE, showWarnings = FALSE)
+
+# ============================================================
+# 2) Helper: standardise growth_system values
+# ============================================================
+standardize_growth_system <- function(x) {
+  x1 <- str_to_lower(str_trim(as.character(x)))
+  dplyr::case_when(
+    x1 %in% c("soil") ~ "Soil",
+    x1 %in% c("hydroponics", "hydroponic", "hydropon", "hydro") ~ "Hydroponics",
+    TRUE ~ NA_character_
+  )
+}
+
+# ============================================================
+
+# 3) Load data, rename method -> growth_system, backup
+
+# ============================================================
+
+df_raw <- readr::read_csv(
+"data/02_clean/final_data_for_analysis.csv",
+show_col_types = FALSE
+)
+
+if (!("method" %in% names(df_raw))) {
+stop("Column 'method' not found in data/02_clean/final_data_for_analysis.csv")
+}
+if (!("pot_id" %in% names(df_raw))) {
+stop("Column 'pot_id' not found. You asked to preserve pot_id.")
+}
+if (!("line" %in% names(df_raw))) {
+stop("Column 'line' not found.")
+}
+if (!("stage" %in% names(df_raw))) {
+stop("Column 'stage' not found.")
+}
+
+df_raw <- df_raw %>%
+dplyr::rename(growth_system = method)
+
+# backup (same folder)
+
+readr::write_csv(
+df_raw,
+"data/02_clean/final_data_for_analysis_growth_system.csv"
+)
+
+# ============================================================
+
+# 4) Define traits = columns H to AY (8 to 51)
+
+# ============================================================
+
+if (ncol(df_raw) < 51) {
+stop("Your table has fewer than 51 columns; cannot take H:AY (8:51).")
+}
+traits_H_AY <- names(df_raw)[8:51]
+message("Traits to process (H:AY): ", length(traits_H_AY))
+
+
+# ============================================================
+
+# 5) Core function: per trait, compute % vs Parent mean by rep
+
+# ============================================================
+
+compute_pct_vs_parent_by_rep <- function(df, trait) {
+
+# Required columns for this trait
+
+needed <- c("pot_id", "growth_system", "stage", "line", trait)
+miss <- setdiff(needed, names(df))
+if (length(miss) > 0) {
+stop("Missing columns for trait '", trait, "': ", paste(miss, collapse = ", "))
+}
+
+dat <- df %>%
+transmute(
+trait = trait,
+pot_id = pot_id,
+growth_system_raw = growth_system,
+growth_system = standardize_growth_system(growth_system_raw),
+stage = factor(stage, levels = stage_levels),
+line  = factor(line,  levels = line_levels),
+value = .data[[trait]]
+) %>%
+filter(
+!is.na(value),
+!is.na(pot_id),
+!is.na(growth_system),
+!is.na(stage),
+!is.na(line)
+)
+
+# If nothing left, return empty tibble (do not error)
+
+if (nrow(dat) == 0) {
+return(tibble())
+}
+
+# Parent mean by growth_system × stage (using parent reps only)
+
+parent_mean_tbl <- dat %>%
+filter(line == "Roelfs_parent") %>%
+group_by(growth_system, stage) %>%
+summarise(
+parent_mean = mean(value, na.rm = TRUE),
+parent_n    = n(),
+.groups = "drop"
+)
+
+# Join parent mean back to all data within same system × stage
+
+dat2 <- dat %>%
+left_join(parent_mean_tbl, by = c("growth_system", "stage"))
+
+# Compute percent change for BNI and Persia reps only
+
+out <- dat2 %>%
+  dplyr::filter(line %in% c("Roelfs_BNI", "Persia_44")) %>%
+  dplyr::mutate(
+    parent_mean_abs = abs(parent_mean),
+    pct_vs_parent = dplyr::case_when(
+      is.na(parent_mean)       ~ NA_real_,
+      !is.finite(parent_mean)  ~ NA_real_,
+      parent_mean_abs == 0     ~ NA_real_,
+      TRUE ~ (value - parent_mean) / parent_mean_abs * 100
+    )
+  ) %>%
+  dplyr::select(
+    trait, pot_id, growth_system, stage, line,
+    parent_mean, parent_mean_abs, parent_n, value, pct_vs_parent
+  )
+
+out
+}
+
+# ============================================================
+
+# 6) Run all traits and bind into one master table
+
+# ============================================================
+
+pct_all_traits <- purrr::map_dfr(
+traits_H_AY,
+~ compute_pct_vs_parent_by_rep(df_raw, .x)
+)
+
+# Quick sanity summaries (optional)
+
+summary_by_trait <- pct_all_traits %>%
+group_by(trait, growth_system, stage, line) %>%
+summarise(
+n_rep = n(),
+pct_mean = mean(pct_vs_parent, na.rm = TRUE),
+pct_sd   = sd(pct_vs_parent, na.rm = TRUE),
+.groups = "drop"
+)
+
+# ============================================================
+
+# 7) Export tables
+
+# ============================================================
+
+readr::write_csv(
+pct_all_traits,
+file.path(stats_outdir, "PercentChange_vsParent_BY_REP_all_traits_long.csv")
+)
+
+readr::write_csv(
+summary_by_trait,
+file.path(stats_outdir, "PercentChange_vsParent_BY_REP_summary_by_trait.csv")
+)
+
+message("Done. Rows in pct_all_traits: ", nrow(pct_all_traits))
+
+
+```
+
+
+# select culture traits and rhizo_qpcr inhibition
+```{r selected traits}
+# ============================================================
+# Filter culture traits + inhibition_rhizo (AOA/AOB only)
+# from PercentChange_vsParent_BY_REP_all_traits_long.csv
+# ============================================================
+
+library(dplyr)
+library(readr)
+
+# 1) Load trait definitions (must contain traits_culture, traits_inhibition_rhizo)
+source("R/02_traits_definition.R")
+
+# 2) Read the long table you created
+infile <- "results/stats/percent_change_vs_parent/PercentChange_vsParent_BY_REP_all_traits_long.csv"
+df_pct <- readr::read_csv(infile, show_col_types = FALSE)
+
+# 3) Define target traits
+target_inhib_rhizo_aoa_aob <- c("inhib_aoa_rhizo", "inhib_aob_rhizo")
+
+target_traits <- unique(c(
+  traits_culture,
+  target_inhib_rhizo_aoa_aob
+))
+
+# Safety check: which target traits are missing in the file
+missing_in_file <- setdiff(target_traits, unique(df_pct$trait))
+if (length(missing_in_file) > 0) {
+  message("These target traits are NOT present in the CSV: ",
+          paste(missing_in_file, collapse = ", "))
+}
+
+# 4) Filter
+df_sub <- df_pct %>%
+  filter(trait %in% target_traits) %>%
+  mutate(
+    trait_group = case_when(
+      trait %in% traits_culture ~ "culture",
+      trait %in% target_inhib_rhizo_aoa_aob ~ "inhibition_rhizo_AOA_AOB",
+      TRUE ~ "other"
+    )
+  )
+
+# 5) Export filtered long table
+outdir <- "results/stats/percent_change_vs_parent/filtered_sets"
+dir.create(outdir, recursive = TRUE, showWarnings = FALSE)
+
+readr::write_csv(
+  df_sub,
+  file.path(outdir, "PercentChange_BY_REP_culture_plus_inhib_rhizo_AOA_AOB_long.csv")
+)
+
+# 6) Optional: summary table for quick checking
+df_sub_summary <- df_sub %>%
+  group_by(trait_group, trait, growth_system, stage, line) %>%
+  summarise(
+    n_rep = n(),
+    parent_mean_mean = mean(parent_mean, na.rm = TRUE),
+    value_mean = mean(value, na.rm = TRUE),
+    pct_mean = mean(pct_vs_parent, na.rm = TRUE),
+    pct_sd   = sd(pct_vs_parent, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+readr::write_csv(
+  df_sub_summary,
+  file.path(outdir, "PercentChange_BY_REP_culture_plus_inhib_rhizo_AOA_AOB_summary.csv")
+)
+
+message("Done. Filtered rows: ", nrow(df_sub))
+```
+
+# 0 stats
+```{r stats percentage}
+
+library(dplyr)
+library(readr)
+library(car)
+library(rstatix)
+library(ARTool)
+library(purrr)
+
+
+df <- read_csv(
+  "results/stats/percent_change_vs_parent/filtered_sets/PercentChange_BY_REP_culture_plus_inhib_rhizo_AOA_AOB_long.csv",
+  show_col_types = FALSE
+) %>%
+  filter(!is.na(pct_vs_parent))
+
+prep_for_art <- function(d) {
+  d %>%
+    dplyr::mutate(
+      line  = factor(line,  levels = c("Roelfs_BNI", "Persia_44")),  # 你的数据里 Parent 已经是 reference
+      stage = factor(stage, levels = c("Tillering", "Stem elongation", "Booting", "Flowering")),
+      trait = factor(trait),
+      growth_system = factor(growth_system, levels = c("Soil", "Hydroponics"))
+    )
+}
+
+make_term_column_safe <- function(df, term_name = "Term") {
+  df <- as.data.frame(df)
+
+  # If the table already has a Term column, do NOT add another.
+  if (term_name %in% names(df)) {
+    # Ensure it is character (optional but clean)
+    df[[term_name]] <- as.character(df[[term_name]])
+    return(df)
+  }
+
+  # Otherwise, create Term from rownames
+  df <- tibble::rownames_to_column(df, var = term_name)
+  return(df)
+}
+
+
+run_stats_one_system <- function(df_sys, system_name) {
+
+  message("▶ Analysing system: ", system_name)
+
+  # --------------------------------------------------
+  # 0. Prepare data for ANOVA / ART (factorise)
+  # --------------------------------------------------
+  df_sys <- prep_for_art(df_sys)
+
+  # --------------------------------------------------
+  # 0b. Check factor levels (ART / ANOVA requirement)
+  # --------------------------------------------------
+  n_line  <- nlevels(df_sys$line)
+  n_stage <- nlevels(df_sys$stage)
+  n_trait <- nlevels(df_sys$trait)
+
+  if (n_line < 2 || n_stage < 2 || n_trait < 2) {
+
+    message(
+      "  ↪ Skipped: insufficient factor levels ",
+      "(line=", n_line,
+      ", stage=", n_stage,
+      ", trait=", n_trait, ")"
+    )
+
+    assumption_tbl <- tibble(
+      growth_system = system_name,
+      shapiro_p_residuals = NA_real_,
+      levene_p = NA_real_,
+      normal_residuals = NA,
+      homoscedastic = NA,
+      note = "Skipped: <2 levels in line / stage / trait"
+    )
+
+    test_tbl <- tibble(
+      Term = NA_character_,
+      method = "SKIPPED",
+      note = paste0(
+        "line=", n_line,
+        "; stage=", n_stage,
+        "; trait=", n_trait
+      )
+    )
+
+    return(list(
+      assumptions = assumption_tbl,
+      test_table  = test_tbl
+    ))
+  }
+
+  # --------------------------------------------------
+  # 1. Fit linear model
+  # --------------------------------------------------
+  lm_full <- lm(
+    pct_vs_parent ~ line * stage * trait,
+    data = df_sys
+  )
+
+  # --------------------------------------------------
+  # 2. Assumption checks
+  # --------------------------------------------------
+  res <- residuals(lm_full)
+
+  shapiro_p <- tryCatch(
+    shapiro.test(res)$p.value,
+    error = function(e) NA_real_
+  )
+
+  levene_p <- tryCatch(
+    car::leveneTest(
+      pct_vs_parent ~ interaction(line, stage, trait),
+      data = df_sys
+    )$`Pr(>F)`[1],
+    error = function(e) NA_real_
+  )
+
+  assumption_tbl <- tibble(
+    growth_system = system_name,
+    shapiro_p_residuals = shapiro_p,
+    levene_p = levene_p,
+    normal_residuals = !is.na(shapiro_p) && shapiro_p > 0.05,
+    homoscedastic = !is.na(levene_p) && levene_p > 0.05
+  )
+
+  # --------------------------------------------------
+  # 3. Choose parametric vs non-parametric
+  # --------------------------------------------------
+  if (!is.na(shapiro_p) && !is.na(levene_p) &&
+      shapiro_p > 0.05 && levene_p > 0.05) {
+
+    message("  ✓ Using parametric ANOVA")
+
+    aov_tbl <- car::Anova(lm_full, type = 3) %>%
+  as.data.frame() %>%
+  make_term_column_safe("Term") %>%
+  dplyr::mutate(
+    method = "Parametric ANOVA (Type III)",
+    growth_system = system_name
+  )
+
+
+    return(list(
+      assumptions = assumption_tbl,
+      test_table  = aov_tbl
+    ))
+
+  } else {
+
+    message("  ⚠ Assumptions violated, using ART-ANOVA")
+
+    art_mod <- ARTool::art(
+      pct_vs_parent ~ line * stage * trait,
+      data = df_sys
+    )
+
+   art_tbl <- anova(art_mod) %>%
+  as.data.frame() %>%
+  make_term_column_safe("Term") %>%
+  dplyr::mutate(
+    method = "ART-ANOVA (non-parametric)",
+    growth_system = system_name
+  )
+
+
+    return(list(
+      assumptions = assumption_tbl,
+      test_table  = art_tbl
+    ))
+  }
+}
+
+
+
+results <- df %>%
+  split(.$growth_system) %>%
+  imap(run_stats_one_system)
+
+
+assumption_all <- map_dfr(results, "assumptions")
+stats_all      <- map_dfr(results, "test_table")
+
+outdir <- "results/stats/percent_change_vs_parent/higher_level_stats"
+dir.create(outdir, recursive = TRUE, showWarnings = FALSE)
+
+write_csv(
+  assumption_all,
+  file.path(outdir, "Assumption_tests_pct_vs_parent.csv")
+)
+
+write_csv(
+  stats_all,
+  file.path(outdir, "ANOVA_or_ART_results_pct_vs_parent.csv")
+)
+
+```
+# stats - separate line
+```{r stats}
+library(dplyr)
+library(readr)
+library(car)
+library(ARTool)
+library(purrr)
+library(tibble)
+
+df <- readr::read_csv(
+  "results/stats/percent_change_vs_parent/filtered_sets/PercentChange_BY_REP_culture_plus_inhib_rhizo_AOA_AOB_long.csv",
+  show_col_types = FALSE
+) %>%
+  dplyr::filter(!is.na(pct_vs_parent))
+
+prep_for_art_stage_trait <- function(d) {
+  d %>%
+    dplyr::mutate(
+      stage = factor(stage, levels = c("Tillering", "Stem elongation", "Booting", "Flowering")),
+      trait = factor(trait),
+      growth_system = factor(growth_system, levels = c("Soil", "Hydroponics"))
+    )
+}
+
+make_term_column_safe <- function(df, term_name = "Term") {
+  df <- as.data.frame(df)
+  if (term_name %in% names(df)) {
+    df[[term_name]] <- as.character(df[[term_name]])
+    return(df)
+  }
+  tibble::rownames_to_column(df, var = term_name)
+}
+
+run_stats_one_system_stage_trait <- function(df_sys, system_name) {
+
+  message("▶ Analysing system: ", system_name)
+
+  # 0) factorise
+  df_sys <- prep_for_art_stage_trait(df_sys)
+
+  # 0b) level checks
+  n_stage <- nlevels(df_sys$stage)
+  n_trait <- nlevels(df_sys$trait)
+
+  if (n_stage < 2 || n_trait < 2) {
+
+    message("  ↪ Skipped: insufficient factor levels ",
+            "(stage=", n_stage, ", trait=", n_trait, ")")
+
+    assumption_tbl <- tibble(
+      growth_system = system_name,
+      shapiro_p_residuals = NA_real_,
+      levene_p = NA_real_,
+      normal_residuals = NA,
+      homoscedastic = NA,
+      note = "Skipped: <2 levels in stage or trait"
+    )
+
+    test_tbl <- tibble(
+      Term = NA_character_,
+      method = "SKIPPED",
+      note = paste0("stage=", n_stage, "; trait=", n_trait)
+    )
+
+    return(list(assumptions = assumption_tbl, test_table = test_tbl))
+  }
+
+  # 1) LM (stage * trait)
+  lm_full <- lm(pct_vs_parent ~ stage * trait, data = df_sys)
+
+  # 2) Assumption checks
+  res <- residuals(lm_full)
+
+  shapiro_p <- tryCatch(
+    shapiro.test(res)$p.value,
+    error = function(e) NA_real_
+  )
+
+  levene_p <- tryCatch(
+    car::leveneTest(
+      pct_vs_parent ~ interaction(stage, trait),
+      data = df_sys
+    )$`Pr(>F)`[1],
+    error = function(e) NA_real_
+  )
+
+  assumption_tbl <- tibble(
+    growth_system = system_name,
+    shapiro_p_residuals = shapiro_p,
+    levene_p = levene_p,
+    normal_residuals = !is.na(shapiro_p) && shapiro_p > 0.05,
+    homoscedastic = !is.na(levene_p) && levene_p > 0.05
+  )
+
+  # 3) Parametric vs ART
+  if (!is.na(shapiro_p) && !is.na(levene_p) &&
+      shapiro_p > 0.05 && levene_p > 0.05) {
+
+    message("  ✓ Using parametric ANOVA (stage * trait)")
+
+    aov_tbl <- car::Anova(lm_full, type = 3) %>%
+      as.data.frame() %>%
+      make_term_column_safe("Term") %>%
+      dplyr::mutate(
+        method = "Parametric ANOVA (Type III)",
+        growth_system = system_name
+      )
+
+    return(list(assumptions = assumption_tbl, test_table = aov_tbl))
+
+  } else {
+
+    message("  ⚠ Assumptions violated, using ART-ANOVA (stage * trait)")
+
+    # ART requires factors: stage/trait already factors in prep_for_art_stage_trait()
+    art_mod <- ARTool::art(pct_vs_parent ~ stage * trait, data = df_sys)
+
+    art_tbl <- anova(art_mod) %>%
+      as.data.frame() %>%
+      make_term_column_safe("Term") %>%
+      dplyr::mutate(
+        method = "ART-ANOVA (non-parametric)",
+        growth_system = system_name
+      )
+
+    return(list(assumptions = assumption_tbl, test_table = art_tbl))
+  }
+}
+
+results <- df %>%
+  split(.$growth_system) %>%
+  imap(run_stats_one_system_stage_trait)
+
+assumption_all <- map_dfr(results, "assumptions")
+stats_all      <- map_dfr(results, "test_table")
+
+outdir <- "results/stats/percent_change_vs_parent/higher_level_stats_stage_trait_only"
+dir.create(outdir, recursive = TRUE, showWarnings = FALSE)
+
+readr::write_csv(
+  assumption_all,
+  file.path(outdir, "Assumption_tests_pct_vs_parent_stage_trait_only.csv")
+)
+
+readr::write_csv(
+  stats_all,
+  file.path(outdir, "ANOVA_or_ART_results_pct_vs_parent_stage_trait_only.csv")
+)
+
+message("Done: stage * trait tests exported to: ", outdir)
+```
+# plotting 
+```{r }
+# ============================================================
+# Packages
+# ============================================================
+library(dplyr)
+library(tidyr)
+library(purrr)
+library(readr)
+library(car)
+library(emmeans)
+library(multcomp)
+library(ARTool)
+library(ggplot2)
+library(ggh4x)
+library(forcats)
+library(tibble)
+
+# ============================================================
+# I/O
+# ============================================================
+infile <- "results/stats/percent_change_vs_parent/filtered_sets/PercentChange_BY_REP_culture_plus_inhib_rhizo_AOA_AOB_long.csv"
+outdir_stats <- "results/stats/percent_change_vs_parent/stage_trait_only"
+outdir_figs  <- "results/figures/percent_change_vs_parent/stage_trait_only"
+dir.create(outdir_stats, recursive = TRUE, showWarnings = FALSE)
+dir.create(outdir_figs,  recursive = TRUE, showWarnings = FALSE)
+
+# ============================================================
+# Global levels
+# ============================================================
+stage_levels  <- c("Tillering", "Stem elongation", "Booting", "Flowering")
+system_levels <- c("Soil", "Hydroponics")
+
+# ============================================================
+# Utilities
+# ============================================================
+p_to_stars <- function(p) {
+  dplyr::case_when(
+    is.na(p)  ~ "",
+    p < 0.001 ~ "***",
+    p < 0.01  ~ "**",
+    p < 0.05  ~ "*",
+    p < 0.1   ~ ".",
+    TRUE      ~ "n.s."
+  )
+}
+
+prep_df <- function(df) {
+  df %>%
+    filter(!is.na(pct_vs_parent)) %>%
+    mutate(
+      growth_system = factor(growth_system, levels = system_levels),
+      stage = factor(stage, levels = stage_levels),
+      trait = as.character(trait)
+    )
+}
+
+# 让 Term 列安全写出
+make_term_column_safe <- function(df, term_name = "Term") {
+  df <- as.data.frame(df)
+  if (term_name %in% names(df)) {
+    df[[term_name]] <- as.character(df[[term_name]])
+    return(df)
+  }
+  tibble::rownames_to_column(df, var = term_name)
+}
+
+# 生成“每个stage内 trait 的CLD字母”，并保证最高均值为a（同你之前的逻辑）
+clean_cld_letters <- function(cld_vec) {
+  vapply(cld_vec, function(lbl) {
+    lbl <- gsub(" ", "", lbl)
+    chars <- unlist(strsplit(lbl, split = ""))
+    if (length(chars) == 0) return("")
+    paste(sort(unique(chars)), collapse = "")
+  }, character(1))
+}
+
+super_cld_fix_emm <- function(emm,
+                              letters = "abcdefghijklmnopqrstuvwxyz",
+                              adjust  = "tukey") {
+
+  cld_raw <- as.data.frame(multcomp::cld(emm, Letters = letters, adjust = adjust))
+  cld_raw$cld_raw <- clean_cld_letters(cld_raw$.group)
+
+  # 用 emmean 排序，保证最大均值对应 a
+  if (!("emmean" %in% names(cld_raw))) stop("emmeans output has no emmean column.")
+
+  all_letters <- sort(unique(unlist(strsplit(paste(cld_raw$cld_raw, collapse = ""), ""))))
+  if (length(all_letters) == 0) {
+    cld_raw$cld <- "a"
+    return(cld_raw)
+  }
+
+  letter_max_mean <- sapply(all_letters, function(L) {
+    idx <- grepl(L, cld_raw$cld_raw)
+    max(cld_raw$emmean[idx], na.rm = TRUE)
+  })
+
+  old_letters_desc <- all_letters[order(letter_max_mean, decreasing = TRUE)]
+  base_letters <- strsplit(letters, "")[[1]]
+  new_letters  <- base_letters[seq_along(old_letters_desc)]
+  map_old_to_new <- setNames(new_letters, old_letters_desc)
+
+  convert_label <- function(lbl) {
+    chars <- unlist(strsplit(lbl, ""))
+    mapped <- unname(map_old_to_new[chars])
+    mapped <- mapped[!is.na(mapped)]
+    if (length(mapped) == 0) return("")
+    paste(sort(unique(mapped)), collapse = "")
+  }
+
+  cld_raw$cld <- vapply(cld_raw$cld_raw, convert_label, character(1))
+  cld_raw
+}
+
+# ============================================================
+# Core: per system, do assumption checks, ANOVA/ART, post-hoc, CLD, plot
+# ============================================================
+run_stage_trait_system <- function(df_sys,
+                                   system_name,
+                                   trait_levels_fixed = NULL,
+                                   adjust_posthoc = "tukey") {
+
+  message("▶ System: ", system_name)
+
+  df_sys <- df_sys %>%
+    mutate(
+      stage = factor(stage, levels = stage_levels),
+      trait = factor(trait)  # 先临时factor，后面可统一顺序
+    ) %>%
+    droplevels()
+
+  # 若指定统一 trait 顺序，则强制一致
+  if (!is.null(trait_levels_fixed)) {
+    df_sys <- df_sys %>%
+      mutate(trait = factor(as.character(trait), levels = trait_levels_fixed)) %>%
+      droplevels()
+  }
+
+  # Level check
+  if (nlevels(df_sys$stage) < 2 || nlevels(df_sys$trait) < 2) {
+    return(list(
+      assumptions = tibble(
+        growth_system = system_name,
+        shapiro_p_residuals = NA_real_,
+        levene_p = NA_real_,
+        normal_residuals = NA,
+        homoscedastic = NA,
+        note = "Skipped: <2 levels in stage or trait"
+      ),
+      omnibus = tibble(Term = NA_character_, method = "SKIPPED", growth_system = system_name),
+      posthoc_pairs = tibble(),
+      posthoc_cld = tibble(),
+      plot = NULL
+    ))
+  }
+
+  # Parametric model
+  lm_full <- lm(pct_vs_parent ~ stage * trait, data = df_sys)
+
+  # Assumptions
+  res <- residuals(lm_full)
+
+  shapiro_p <- tryCatch(shapiro.test(res)$p.value, error = function(e) NA_real_)
+  levene_p  <- tryCatch(
+    car::leveneTest(pct_vs_parent ~ interaction(stage, trait), data = df_sys)$`Pr(>F)`[1],
+    error = function(e) NA_real_
+  )
+
+  assumptions <- tibble(
+    growth_system = system_name,
+    shapiro_p_residuals = shapiro_p,
+    levene_p = levene_p,
+    normal_residuals = !is.na(shapiro_p) && shapiro_p > 0.05,
+    homoscedastic = !is.na(levene_p) && levene_p > 0.05,
+    decision = ifelse(!is.na(shapiro_p) && !is.na(levene_p) && shapiro_p > 0.05 && levene_p > 0.05,
+                      "Parametric ANOVA", "ART-ANOVA")
+  )
+
+  use_param <- assumptions$decision == "Parametric ANOVA"
+
+  # Omnibus table with stars (只要 Stage, Trait, Stage:Trait 三行)
+  if (use_param) {
+    aov_tbl <- car::Anova(lm_full, type = 3) %>%
+      as.data.frame() %>%
+      make_term_column_safe("Term") %>%
+      mutate(
+        p_value = `Pr(>F)`,
+        p_stars = p_to_stars(p_value),
+        method = "Parametric ANOVA (Type III)",
+        growth_system = system_name
+      ) %>%
+      select(growth_system, method, Term, everything())
+
+  } else {
+    art_mod <- ARTool::art(pct_vs_parent ~ stage * trait, data = df_sys)
+    aov_tbl <- anova(art_mod) %>%
+      as.data.frame() %>%
+      make_term_column_safe("Term") %>%
+      mutate(
+        p_value = `Pr(>F)`,
+        p_stars = p_to_stars(p_value),
+        method = "ART-ANOVA",
+        growth_system = system_name
+      ) %>%
+      select(growth_system, method, Term, everything())
+
+    # 为 post-hoc 取 aligned model (对 interaction 做简单效应更稳)
+    # 这里用 trait:stage 的 aligned lm，再在每个 stage 内做 trait 的 emmeans
+    lm_full <- ARTool::artlm(art_mod, "stage:trait")
+  }
+
+  # 只保留你要汇报的三项（主效应+交互）
+  omnibus_key <- aov_tbl %>%
+    filter(Term %in% c("stage", "trait", "stage:trait")) %>%
+    select(growth_system, method, Term, p_value, p_stars)
+
+  # ------------------------------------------------------------
+  # Post-hoc: within each stage, compare traits (Tukey)
+  # ------------------------------------------------------------
+  emm <- emmeans::emmeans(lm_full, ~ trait | stage)
+
+  posthoc_pairs <- as.data.frame(emmeans::contrast(emm, method = "pairwise", adjust = adjust_posthoc)) %>%
+    mutate(
+      growth_system = system_name,
+      p_stars = p_to_stars(p.value),
+      adjust = adjust_posthoc
+    ) %>%
+    select(growth_system, stage, contrast, estimate, SE, df, t.ratio, p.value, p_stars, adjust)
+
+  # CLD letters per stage (用于图上标注)
+  posthoc_cld <- purrr::map_dfr(levels(df_sys$stage), function(stg) {
+    emm_stg <- emmeans::emmeans(lm_full, ~ trait, at = list(stage = stg))
+    cld_stg <- super_cld_fix_emm(emm_stg, adjust = adjust_posthoc) %>%
+      transmute(
+        stage = stg,
+        trait = as.character(trait),
+        emmean = emmean,
+        cld = cld
+      )
+    cld_stg
+  }) %>%
+    mutate(
+      growth_system = system_name,
+      stage = factor(stage, levels = stage_levels),
+      trait = factor(trait, levels = levels(df_sys$trait))
+    )
+
+  # ------------------------------------------------------------
+  # Boxplot: facet by stage, x = trait (5 or 7 traits), y = pct_vs_parent
+  # CLD letters above each box within stage
+  # ------------------------------------------------------------
+  # 位置：用每个 stage 的上分位数 + 缓冲，避免挤压
+  cld_pos <- df_sys %>%
+    group_by(stage, trait) %>%
+    summarise(
+      y = quantile(pct_vs_parent, 0.95, na.rm = TRUE),
+      y_max = max(pct_vs_parent, na.rm = TRUE),
+      .groups = "drop"
+    ) %>%
+    left_join(posthoc_cld, by = c("stage", "trait")) %>%
+    mutate(
+      y = pmax(y, y_max) + 0.06 * (abs(y_max) + 1)  # 简单稳健的上移
+    )
+
+  p <- ggplot(df_sys, aes(x = trait, y = pct_vs_parent)) +
+    geom_boxplot(width = 0.70, outlier.shape = NA, alpha = 0.35, linewidth = 0.25) +
+    geom_point(position = position_jitter(width = 0.12, height = 0),
+               size = 1.2, alpha = 0.55) +
+    geom_text(
+      data = cld_pos,
+      aes(x = trait, y = y, label = cld),
+      inherit.aes = FALSE,
+      size = 3.4,
+      vjust = 0
+    ) +
+    ggh4x::facet_wrap2(~ stage, nrow = 1, scales = "free_y") +
+    labs(
+      title = paste0("Trait sensitivity within stages (", system_name, ")"),
+      subtitle = paste0("Post-hoc: traits compared within each stage (", adjust_posthoc, " adjusted). Letters denote groups."),
+      x = "Trait (method)",
+      y = "Percent change vs parent (by rep)"
+    ) +
+    theme_classic(base_size = 11) +
+    theme(
+      axis.text.x = element_text(angle = 30, hjust = 1),
+      plot.title = element_text(face = "plain")
+    ) +
+    coord_cartesian(clip = "off") +
+    theme(plot.margin = margin(t = 10, r = 10, b = 10, l = 10))
+
+  list(
+    assumptions = assumptions,
+    omnibus = omnibus_key,
+    posthoc_pairs = posthoc_pairs,
+    posthoc_cld = posthoc_cld,
+    plot = p
+  )
+}
+
+# ============================================================
+# Run
+# ============================================================
+df0 <- prep_df(readr::read_csv(infile, show_col_types = FALSE))
+
+# 建议：统一 trait 顺序，避免 Soil/Hydro 图中顺序不一致
+# 规则：按全局 mean(|pct|) 排序（敏感度粗排），你也可换成 mean(pct) 或 MPS_IQR
+trait_order <- df0 %>%
+  group_by(trait) %>%
+  summarise(score = mean(abs(pct_vs_parent), na.rm = TRUE), .groups = "drop") %>%
+  arrange(desc(score)) %>%
+  pull(trait)
+
+df0 <- df0 %>% mutate(trait = factor(trait, levels = trait_order))
+
+res <- split(df0, df0$growth_system) %>%
+  purrr::imap(function(df_sys, sys_name) {
+    run_stage_trait_system(
+      df_sys,
+      system_name = sys_name,
+      trait_levels_fixed = trait_order,
+      adjust_posthoc = "tukey"
+    )
+  })
+
+
+assumptions_all <- map_dfr(res, "assumptions")
+omnibus_all     <- map_dfr(res, "omnibus")
+pairs_all       <- map_dfr(res, "posthoc_pairs")
+cld_all         <- map_dfr(res, "posthoc_cld")
+
+readr::write_csv(assumptions_all, file.path(outdir_stats, "Assumptions_stage_trait_only.csv"))
+readr::write_csv(omnibus_all,     file.path(outdir_stats, "Omnibus_stage_trait_only_stars.csv"))
+readr::write_csv(pairs_all,       file.path(outdir_stats, "Posthoc_pairs_trait_within_stage_Tukey.csv"))
+readr::write_csv(cld_all,         file.path(outdir_stats, "Posthoc_CLD_trait_within_stage_Tukey.csv"))
+
+# Export plots
+walk(names(res), function(sys) {
+  p <- res[[sys]]$plot
+  if (is.null(p)) return(NULL)
+  ggsave(file.path(outdir_figs, paste0("Boxplot_trait_within_stage_", sys, ".png")),
+         p, width = 14, height = 4.8, dpi = 320)
+  ggsave(file.path(outdir_figs, paste0("Boxplot_trait_within_stage_", sys, ".pdf")),
+         p, width = 14, height = 4.8, device = cairo_pdf)
+})
+
+message("Done: omnibus stars + posthoc (pairs + CLD) + boxplots exported.")
+```
+
+# stats+plotting
+```{r stats+plotting}
+# ============================================================
+# Core: per system × line, do assumption checks, ANOVA/ART,
+# post-hoc within stage (traits), CLD, then one plot per system
+# with lines stacked (rows) and stages in columns
+# ============================================================
+run_stage_trait_one_line <- function(df_one,
+                                     system_name,
+                                     line_name,
+                                     trait_levels_fixed = NULL,
+                                     adjust_posthoc = "tukey") {
+
+  df_one <- df_one %>%
+    mutate(
+      growth_system = factor(growth_system, levels = system_levels),
+      line  = factor(line),
+      stage = factor(stage, levels = stage_levels),
+      trait = factor(trait)
+    ) %>%
+    filter(growth_system == system_name, line == line_name) %>%
+    droplevels()
+
+  # enforce identical trait order across everything
+  if (!is.null(trait_levels_fixed)) {
+    df_one <- df_one %>%
+      mutate(trait = factor(as.character(trait), levels = trait_levels_fixed)) %>%
+      droplevels()
+  }
+
+  if (nlevels(df_one$stage) < 2 || nlevels(df_one$trait) < 2 || nrow(df_one) == 0) {
+    return(list(
+      assumptions = tibble(
+        growth_system = system_name, line = line_name,
+        shapiro_p_residuals = NA_real_, levene_p = NA_real_,
+        normal_residuals = NA, homoscedastic = NA,
+        decision = "SKIPPED",
+        note = "Skipped: insufficient stage/trait levels or no data"
+      ),
+      omnibus = tibble(growth_system = system_name, line = line_name,
+                       Term = NA_character_, p_value = NA_real_, p_stars = "", method = "SKIPPED"),
+      posthoc_pairs = tibble(),
+      posthoc_cld = tibble(),
+      df_plot = df_one
+    ))
+  }
+
+  # ---------- parametric model ----------
+  lm_full <- lm(pct_vs_parent ~ stage * trait, data = df_one)
+
+  # ---------- assumptions ----------
+  res <- residuals(lm_full)
+  shapiro_p <- tryCatch(shapiro.test(res)$p.value, error = function(e) NA_real_)
+  levene_p  <- tryCatch(
+    car::leveneTest(pct_vs_parent ~ interaction(stage, trait), data = df_one)$`Pr(>F)`[1],
+    error = function(e) NA_real_
+  )
+
+  use_param <- (!is.na(shapiro_p) && !is.na(levene_p) && shapiro_p > 0.05 && levene_p > 0.05)
+
+  assumptions <- tibble(
+    growth_system = system_name,
+    line = line_name,
+    shapiro_p_residuals = shapiro_p,
+    levene_p = levene_p,
+    normal_residuals = !is.na(shapiro_p) && shapiro_p > 0.05,
+    homoscedastic = !is.na(levene_p) && levene_p > 0.05,
+    decision = ifelse(use_param, "Parametric ANOVA", "ART-ANOVA")
+  )
+
+  # ---------- omnibus ----------
+  if (use_param) {
+    aov_tbl <- car::Anova(lm_full, type = 3) %>%
+      as.data.frame() %>%
+      make_term_column_safe("Term") %>%
+      mutate(
+        growth_system = system_name,
+        line = line_name,
+        p_value = `Pr(>F)`,
+        p_stars = p_to_stars(p_value),
+        method = "Parametric ANOVA (Type III)"
+      )
+  } else {
+    art_mod <- ARTool::art(pct_vs_parent ~ stage * trait, data = df_one)
+    aov_tbl <- anova(art_mod) %>%
+      as.data.frame() %>%
+      make_term_column_safe("Term") %>%
+      mutate(
+        growth_system = system_name,
+        line = line_name,
+        p_value = `Pr(>F)`,
+        p_stars = p_to_stars(p_value),
+        method = "ART-ANOVA"
+      )
+    # aligned lm for post-hoc
+    lm_full <- ARTool::artlm(art_mod, "stage:trait")
+  }
+
+  omnibus_key <- aov_tbl %>%
+    filter(Term %in% c("stage", "trait", "stage:trait")) %>%
+    select(growth_system, line, method, Term, p_value, p_stars)
+
+  # ---------- post-hoc: within each stage, compare traits ----------
+  emm <- emmeans::emmeans(lm_full, ~ trait | stage)
+
+  posthoc_pairs <- as.data.frame(
+    emmeans::contrast(emm, method = "pairwise", adjust = adjust_posthoc)
+  ) %>%
+    mutate(
+      growth_system = system_name,
+      line = line_name,
+      p_stars = p_to_stars(p.value),
+      adjust = adjust_posthoc
+    ) %>%
+    select(growth_system, line, stage, contrast, estimate, SE, df, t.ratio, p.value, p_stars, adjust)
+
+  # ---------- CLD per stage ----------
+  posthoc_cld <- purrr::map_dfr(levels(df_one$stage), function(stg) {
+    emm_stg <- emmeans::emmeans(lm_full, ~ trait, at = list(stage = stg))
+    cld_stg <- super_cld_fix_emm(emm_stg, adjust = adjust_posthoc) %>%
+      transmute(
+        stage = stg,
+        trait = as.character(trait),
+        emmean = emmean,
+        cld = cld
+      )
+    cld_stg
+  }) %>%
+    mutate(
+      growth_system = system_name,
+      line = line_name,
+      stage = factor(stage, levels = stage_levels),
+      trait = factor(trait, levels = levels(df_one$trait))
+    )
+
+  list(
+    assumptions = assumptions,
+    omnibus = omnibus_key,
+    posthoc_pairs = posthoc_pairs,
+    posthoc_cld = posthoc_cld,
+    df_plot = df_one
+  )
+}
+
+# ============================================================
+# Run: one plot per system, with both lines stacked
+# ============================================================
+df0 <- prep_df(readr::read_csv(infile, show_col_types = FALSE)) %>%
+  mutate(line = factor(line, levels = c("Roelfs_BNI", "Persia_44")))
+
+# one global trait order, fixed across everything
+trait_order <- df0 %>%
+  group_by(trait) %>%
+  summarise(score = mean(abs(pct_vs_parent), na.rm = TRUE), .groups = "drop") %>%
+  arrange(desc(score)) %>%
+  pull(trait)
+
+df0 <- df0 %>% mutate(trait = factor(trait, levels = trait_order))
+
+# run stats per system × line
+res_tbl <- expand_grid(
+  growth_system = system_levels,
+  line = c("Roelfs_BNI", "Persia_44")
+) %>%
+  mutate(
+    out = purrr::pmap(
+      list(growth_system, line),
+      ~ run_stage_trait_one_line(
+        df_one = df0,
+        system_name = ..1,
+        line_name = ..2,
+        trait_levels_fixed = trait_order,
+        adjust_posthoc = "tukey"
+      )
+    )
+  )
+
+assumptions_all <- purrr::map_dfr(res_tbl$out, "assumptions")
+omnibus_all     <- purrr::map_dfr(res_tbl$out, "omnibus")
+pairs_all       <- purrr::map_dfr(res_tbl$out, "posthoc_pairs")
+cld_all         <- purrr::map_dfr(res_tbl$out, "posthoc_cld")
+
+readr::write_csv(assumptions_all, file.path(outdir_stats, "Assumptions_stage_trait_byLine.csv"))
+readr::write_csv(omnibus_all,     file.path(outdir_stats, "Omnibus_stage_trait_byLine_stars.csv"))
+readr::write_csv(pairs_all,       file.path(outdir_stats, "Posthoc_pairs_trait_within_stage_Tukey_byLine.csv"))
+readr::write_csv(cld_all,         file.path(outdir_stats, "Posthoc_CLD_trait_within_stage_Tukey_byLine.csv"))
+
+# ============================================================
+# Plot: one figure per system, with line stacked (rows) and stage (cols)
+# ============================================================
+make_system_plot <- function(system_name) {
+
+  df_plot <- df0 %>% filter(growth_system == system_name) %>% droplevels()
+
+  cld_sys <- cld_all %>%
+    filter(growth_system == system_name) %>%
+    mutate(
+      line = factor(line, levels = c("Roelfs_BNI", "Persia_44")),
+      stage = factor(stage, levels = stage_levels),
+      trait = factor(as.character(trait), levels = trait_order)
+    )
+
+  # y position per (line × stage × trait)
+  cld_pos <- df_plot %>%
+    group_by(line, stage, trait) %>%
+    summarise(
+      y95 = quantile(pct_vs_parent, 0.95, na.rm = TRUE),
+      ymax = max(pct_vs_parent, na.rm = TRUE),
+      .groups = "drop"
+    ) %>%
+    left_join(cld_sys, by = c("line", "stage", "trait")) %>%
+    mutate(
+      y = pmax(y95, ymax) + 0.06 * (abs(ymax) + 1)
+    )
+
+  # omnibus stars label per (line) shown once per row, in first stage panel
+  omni_lbl <- omnibus_all %>%
+  dplyr::filter(growth_system == system_name,
+                Term %in% c("stage","trait","stage:trait")) %>%
+  dplyr::mutate(
+    Term2 = dplyr::case_when(
+      Term == "stage"       ~ "Stage",
+      Term == "trait"       ~ "Trait",
+      Term == "stage:trait" ~ "Stage×Trait",
+      TRUE                  ~ Term
+    )
+  ) %>%
+  dplyr::group_by(line) %>%
+  dplyr::summarise(
+    label = paste0(Term2, ": ", p_stars, collapse = "\n"),
+    .groups = "drop"
+  ) %>%
+  dplyr::mutate(
+    growth_system = system_name,
+    stage = factor(stage_levels[1], levels = stage_levels),
+    line  = factor(line, levels = c("Roelfs_BNI","Persia_44")),
+    x = -Inf, y = Inf
+  )
+
+  ggplot(df_plot, aes(x = trait, y = pct_vs_parent)) +
+    geom_boxplot(width = 0.70, outlier.shape = NA, alpha = 0.35, linewidth = 0.25) +
+    geom_point(position = position_jitter(width = 0.12, height = 0),
+               size = 1.1, alpha = 0.55) +
+    geom_text(
+      data = cld_pos,
+      aes(x = trait, y = y, label = cld),
+      inherit.aes = FALSE,
+      size = 3.2,
+      vjust = 0
+    ) +
+    geom_text(
+      data = omni_lbl,
+      aes(x = x, y = y, label = label),
+      inherit.aes = FALSE,
+      hjust = -0.05, vjust = 1.05,
+      size = 3.0,
+      lineheight = 0.95
+    ) +
+    ggh4x::facet_grid2(line ~ stage, scales = "free_y", axes = "all") +
+    labs(
+      title = paste0("Trait sensitivity within stages (", system_name, ")"),
+      subtitle = "Within each stage, traits are compared (Tukey-adjusted). Letters denote groups.",
+      x = "Trait (method)",
+      y = "Percent change vs parent (by rep)"
+    ) +
+    theme_classic(base_size = 11) +
+    theme(
+      axis.text.x = element_text(angle = 30, hjust = 1),
+      strip.background = element_rect(fill = "grey90"),
+      strip.text = element_text(face = "bold"),
+      plot.title = element_text(face = "plain"),
+      panel.spacing = unit(0.9, "lines")
+    ) +
+    coord_cartesian(clip = "off") +
+    theme(plot.margin = margin(t = 10, r = 10, b = 10, l = 10))
+}
+
+p_soil  <- make_system_plot("Soil")
+p_hydro <- make_system_plot("Hydroponics")
+
+ggsave(file.path(outdir_figs, "Boxplot_trait_within_stage_Soil_byLine.png"),
+       p_soil, width = 14, height = 7.6, dpi = 320)
+ggsave(file.path(outdir_figs, "Boxplot_trait_within_stage_Soil_byLine.pdf"),
+       p_soil, width = 14, height = 7.6, device = cairo_pdf)
+
+ggsave(file.path(outdir_figs, "Boxplot_trait_within_stage_Hydroponics_byLine.png"),
+       p_hydro, width = 14, height = 7.6, dpi = 320)
+ggsave(file.path(outdir_figs, "Boxplot_trait_within_stage_Hydroponics_byLine.pdf"),
+       p_hydro, width = 14, height = 7.6, device = cairo_pdf)
+
+message("Done: stage×trait stats and boxplots exported per system, with lines stacked.")
+```
+
+
+# 1 ranking
+```{r}
+# 生成 mps_tbl + 固定 trait_order（全局一致）
+library(dplyr)
+library(tidyr)
+library(forcats)
+library(readr)
+library(ggplot2)
+library(RColorBrewer)
+
+# ============================================================
+# 0) Input
+# ============================================================
+infile <- "results/stats/PercentChange_BY_REP_culture_plus_inhib_rhizo_AOA_AOB_long.csv"
+
+df_pct <- readr::read_csv(infile, show_col_types = FALSE) %>%
+  dplyr::filter(!is.na(pct_vs_parent)) %>%
+  dplyr::mutate(
+    growth_system = factor(growth_system, levels = c("Soil", "Hydroponics")),
+    line  = factor(line, levels = c("Roelfs_BNI", "Persia_44")),
+    stage = factor(stage, levels = c("Tillering", "Stem elongation", "Booting", "Flowering")),
+    trait = as.character(trait)
+  )
+
+out_fig <- "results/figures/percent_change_vs_parent"
+out_tbl <- "results/stats/percent_change_vs_parent/mps"
+dir.create(out_fig, recursive = TRUE, showWarnings = FALSE)
+dir.create(out_tbl, recursive = TRUE, showWarnings = FALSE)
+
+# ============================================================
+# 1) Summarise per system × line × stage × trait
+# ============================================================
+mps_tbl <- df_pct %>%
+  dplyr::group_by(growth_system, line, stage, trait) %>%
+  dplyr::summarise(
+    n_rep    = dplyr::n(),
+    mean_pct = mean(pct_vs_parent, na.rm = TRUE),
+    sd_pct   = sd(pct_vs_parent, na.rm = TRUE),
+    iqr_pct  = IQR(pct_vs_parent, na.rm = TRUE),
+    MPS_IQR  = dplyr::if_else(is.finite(iqr_pct) & iqr_pct > 0, mean_pct / iqr_pct, NA_real_),
+    MPS_SD   = dplyr::if_else(is.finite(sd_pct)  & sd_pct  > 0, mean_pct / sd_pct,  NA_real_),
+    .groups  = "drop"
+  )
+
+readr::write_csv(mps_tbl, file.path(out_tbl, "MPS_components_per_cell.csv"))
+
+# ============================================================
+# 2) ONE global trait order (shared by all heatmaps)
+#    Recommended: order by overall mean MPS_IQR across all cells
+# ============================================================
+trait_order <- mps_tbl %>%
+  dplyr::group_by(trait) %>%
+  dplyr::summarise(
+    order_score = mean(MPS_IQR, na.rm = TRUE),
+    n_non_na    = sum(is.finite(MPS_IQR)),
+    .groups = "drop"
+  ) %>%
+  dplyr::mutate(order_score = ifelse(n_non_na == 0, -Inf, order_score)) %>%
+  dplyr::arrange(dplyr::desc(order_score)) %>%
+  dplyr::pull(trait)
+
+# Apply consistent factor levels (this is what guarantees identical order)
+mps_tbl <- mps_tbl %>%
+  dplyr::mutate(
+    trait = factor(trait, levels = trait_order),
+    stage = factor(stage, levels = c("Tillering","Stem elongation","Booting","Flowering")),
+    growth_system = factor(growth_system, levels = c("Soil","Hydroponics")),
+    line = factor(line, levels = c("Roelfs_BNI","Persia_44"))
+  )
+```
+
+
+# 2 ggplot2 heatmap
+```{r }
+plot_heatmap_gg <- function(df, fill_var, fill_name, subtitle_text, outfile_stub,
+                            out_fig, width = 10, height = 8, dpi = 320,
+                            direction = -1) {
+
+  v <- df[[fill_var]]
+  v <- v[is.finite(v)]
+  if (length(v) == 0) {
+    lim <- 1
+  } else {
+    lim <- max(abs(v), na.rm = TRUE)
+    if (!is.finite(lim) || lim == 0) lim <- 1
+  }
+
+  p <- ggplot(df, aes(x = stage, y = trait, fill = .data[[fill_var]])) +
+    geom_tile(color = "white", linewidth = 0.3) +
+    facet_grid(line ~ growth_system, scales = "free_y", space = "free_y") +
+    scale_fill_distiller(
+      palette = "RdBu",
+      direction = direction,
+      limits = c(-lim, lim),
+      oob = scales::squish,
+      na.value = "grey90",
+      name = fill_name
+    ) +
+    labs(
+      x = "Growth stage",
+      y = "Measurement method (trait)",
+      title = "Trait performance across stages",
+      subtitle = subtitle_text
+    ) +
+    theme_minimal(base_size = 11) +
+    theme(
+      panel.grid = element_blank(),
+      strip.text = element_text(face = "bold"),
+      axis.text.x = element_text(angle = 30, hjust = 1)
+    )
+
+  ggsave(file.path(out_fig, paste0(outfile_stub, ".png")), p, width = width, height = height, dpi = dpi)
+  ggsave(file.path(out_fig, paste0(outfile_stub, ".pdf")), p, width = width, height = height, device = cairo_pdf)
+
+  return(p)
+}
+```
+
+# 3 export figs
+```{r}
+p_mean <- plot_heatmap_gg(
+  df = mps_tbl,
+  fill_var = "mean_pct",
+  fill_name = "Mean % vs parent",
+  subtitle_text = "Fill = mean(pct_vs_parent), per system × line × stage × trait",
+  outfile_stub = "Heatmap_mean_pct_vs_parent",
+  out_fig = out_fig
+)
+
+p_iqr <- plot_heatmap_gg(
+  df = mps_tbl,
+  fill_var = "MPS_IQR",
+  fill_name = "MPS_IQR (mean/IQR)",
+  subtitle_text = "MPS_IQR = mean(pct_vs_parent) / IQR(pct_vs_parent)",
+  outfile_stub = "Heatmap_MPS_IQR",
+  out_fig = out_fig
+)
+
+p_sd <- plot_heatmap_gg(
+  df = mps_tbl,
+  fill_var = "MPS_SD",
+  fill_name = "MPS_SD (mean/SD)",
+  subtitle_text = "MPS_SD = mean(pct_vs_parent) / SD(pct_vs_parent)",
+  outfile_stub = "Heatmap_MPS_SD",
+  out_fig = out_fig
+)
+
+diag_df <- mps_tbl %>%
+  dplyr::filter(is.finite(MPS_IQR), is.finite(MPS_SD))
+
+p_diag <- ggplot(diag_df, aes(x = MPS_SD, y = MPS_IQR)) +
+  geom_point(alpha = 0.7, size = 1.6) +
+  geom_abline(slope = 1, intercept = 0) +
+  facet_grid(line ~ growth_system) +
+  labs(
+    x = "MPS_SD (mean / SD)",
+    y = "MPS_IQR (mean / IQR)",
+    title = "Diagnostic: agreement between SD- and IQR-based MPS"
+  ) +
+  theme_classic(base_size = 11)
+
+ggsave(file.path(out_fig, "Diagnostic_MPS_IQR_vs_MPS_SD.png"), p_diag, width = 10, height = 6, dpi = 320)
+ggsave(file.path(out_fig, "Diagnostic_MPS_IQR_vs_MPS_SD.pdf"), p_diag, width = 10, height = 6, device = cairo_pdf)
+```
+
+# calculation of difference (not percentage) using 'inflation' of all values to positive
+
+## correlation between 'inhibtion' of soil and hydro, 'difference' of soil and hydro
+```{}
+
+
+```

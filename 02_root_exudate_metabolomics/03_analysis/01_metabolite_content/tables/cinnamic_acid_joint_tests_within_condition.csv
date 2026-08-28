@@ -1,0 +1,9 @@
+compound,model_type,p_stars,model term,condition,df1,df2,F.ratio,p.value
+cinnamic_acid,gls_varIdent,**,stage,Soil,3,56,5.974,0.0013160273482988299
+cinnamic_acid,gls_varIdent,***,stage,Hydroponics,3,56,9.358,4.137270303675649e-5
+cinnamic_acid,gls_varIdent,n.s.,genotype,Soil,2,56,0.703,0.49960247481441555
+cinnamic_acid,gls_varIdent,n.s.,genotype,Hydroponics,2,56,0.886,0.41815726476112247
+cinnamic_acid,gls_varIdent,n.s.,stage:genotype,Soil,6,56,0.923,0.48557576988698825
+cinnamic_acid,gls_varIdent,n.s.,stage:genotype,Hydroponics,6,56,0.904,0.4989939729425451
+cinnamic_acid,gls_varIdent,,(confounded),Soil,0,56,NA,NA
+cinnamic_acid,gls_varIdent,,(confounded),Hydroponics,0,56,NA,NA

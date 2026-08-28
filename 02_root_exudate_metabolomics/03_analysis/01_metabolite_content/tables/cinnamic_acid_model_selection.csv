@@ -1,0 +1,2 @@
+compound,n,model_type,formula,variance_group,AIC_equal,AIC_varIdent
+cinnamic_acid,87,gls_varIdent,value ~ condition * stage * genotype,condition_stage,602.1481194652072,460.6757523100305

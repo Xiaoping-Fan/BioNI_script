@@ -1,0 +1,9 @@
+compound,model_type,p_stars,model term,condition,df1,df2,F.ratio,p.value
+coumaric_acid,gls_varIdent,***,stage,Soil,3,56,15.792,1.4673781422223202e-7
+coumaric_acid,gls_varIdent,***,stage,Hydroponics,3,56,10.61,1.2630380948729843e-5
+coumaric_acid,gls_varIdent,**,genotype,Soil,2,56,5.275,0.00796301585201057
+coumaric_acid,gls_varIdent,n.s.,genotype,Hydroponics,2,56,0.827,0.4427109127354151
+coumaric_acid,gls_varIdent,***,stage:genotype,Soil,6,56,11.062,4.228901622776647e-8
+coumaric_acid,gls_varIdent,.,stage:genotype,Hydroponics,6,56,2.199,0.056480642219184404
+coumaric_acid,gls_varIdent,,(confounded),Soil,0,56,NA,NA
+coumaric_acid,gls_varIdent,,(confounded),Hydroponics,0,56,NA,NA

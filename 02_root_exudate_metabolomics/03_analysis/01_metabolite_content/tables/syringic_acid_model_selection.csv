@@ -1,0 +1,2 @@
+compound,n,model_type,formula,variance_group,AIC_equal,AIC_varIdent
+syringic_acid,87,gls_varIdent,value ~ condition * stage * genotype,condition_stage,1250.3135171516537,1079.0797190470487

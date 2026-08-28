@@ -1,0 +1,9 @@
+compound,model_type,p_stars,model term,condition,df1,df2,F.ratio,p.value
+4_hydroxybenzoic_acid,gls_varIdent,***,stage,Soil,3,56,6.708,6.010645400466287e-4
+4_hydroxybenzoic_acid,gls_varIdent,***,stage,Hydroponics,3,56,28.861,2.058590717099517e-11
+4_hydroxybenzoic_acid,gls_varIdent,*,genotype,Soil,2,56,3.272,0.04527831407033445
+4_hydroxybenzoic_acid,gls_varIdent,n.s.,genotype,Hydroponics,2,56,0.171,0.8432060199321186
+4_hydroxybenzoic_acid,gls_varIdent,***,stage:genotype,Soil,6,56,7.965,3.1387687216771125e-6
+4_hydroxybenzoic_acid,gls_varIdent,.,stage:genotype,Hydroponics,6,56,1.982,0.08357076912253966
+4_hydroxybenzoic_acid,gls_varIdent,,(confounded),Soil,0,56,NA,NA
+4_hydroxybenzoic_acid,gls_varIdent,,(confounded),Hydroponics,0,56,NA,NA

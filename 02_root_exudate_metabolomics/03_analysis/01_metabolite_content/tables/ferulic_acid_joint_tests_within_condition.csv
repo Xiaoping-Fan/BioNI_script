@@ -1,0 +1,9 @@
+compound,model_type,p_stars,model term,condition,df1,df2,F.ratio,p.value
+ferulic_acid,gls_varIdent,***,stage,Soil,3,56,41.842,2.5354533444853172e-14
+ferulic_acid,gls_varIdent,n.s.,stage,Hydroponics,3,56,0.933,0.43106985635227946
+ferulic_acid,gls_varIdent,*,genotype,Soil,2,56,3.797,0.02841523081461962
+ferulic_acid,gls_varIdent,n.s.,genotype,Hydroponics,2,56,0.566,0.5712216509221322
+ferulic_acid,gls_varIdent,***,stage:genotype,Soil,6,56,9.998,1.7362842840670982e-7
+ferulic_acid,gls_varIdent,.,stage:genotype,Hydroponics,6,56,2.027,0.07709687270021001
+ferulic_acid,gls_varIdent,,(confounded),Soil,0,56,NA,NA
+ferulic_acid,gls_varIdent,,(confounded),Hydroponics,0,56,NA,NA

@@ -1,0 +1,2 @@
+compound,n,model_type,formula,variance_group,AIC_equal,AIC_varIdent
+salicylic_acid,87,gls_varIdent,value ~ condition * stage * genotype,condition_stage,629.4830668007638,617.6627546621668

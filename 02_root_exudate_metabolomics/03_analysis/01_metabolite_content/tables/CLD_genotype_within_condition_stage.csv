@@ -1,0 +1,625 @@
+tar,condition,stage,genotype,cld
+3_4_dihydroxybenzoic_acid,Soil,Tillering,Persia_44,a
+3_4_dihydroxybenzoic_acid,Soil,Tillering,Roelfs_BNI,a
+3_4_dihydroxybenzoic_acid,Soil,Tillering,Roelfs_parent,a
+3_4_dihydroxybenzoic_acid,Soil,Stem elongation,Roelfs_BNI,b
+3_4_dihydroxybenzoic_acid,Soil,Stem elongation,Roelfs_parent,ab
+3_4_dihydroxybenzoic_acid,Soil,Stem elongation,Persia_44,a
+3_4_dihydroxybenzoic_acid,Soil,Booting,Roelfs_parent,a
+3_4_dihydroxybenzoic_acid,Soil,Booting,Roelfs_BNI,a
+3_4_dihydroxybenzoic_acid,Soil,Booting,Persia_44,a
+3_4_dihydroxybenzoic_acid,Soil,Flowering,Persia_44,b
+3_4_dihydroxybenzoic_acid,Soil,Flowering,Roelfs_parent,b
+3_4_dihydroxybenzoic_acid,Soil,Flowering,Roelfs_BNI,a
+3_4_dihydroxybenzoic_acid,Hydroponics,Tillering,Roelfs_parent,a
+3_4_dihydroxybenzoic_acid,Hydroponics,Tillering,Persia_44,a
+3_4_dihydroxybenzoic_acid,Hydroponics,Tillering,Roelfs_BNI,a
+3_4_dihydroxybenzoic_acid,Hydroponics,Stem elongation,Roelfs_parent,a
+3_4_dihydroxybenzoic_acid,Hydroponics,Stem elongation,Persia_44,a
+3_4_dihydroxybenzoic_acid,Hydroponics,Stem elongation,Roelfs_BNI,a
+3_4_dihydroxybenzoic_acid,Hydroponics,Booting,Roelfs_BNI,b
+3_4_dihydroxybenzoic_acid,Hydroponics,Booting,Persia_44,b
+3_4_dihydroxybenzoic_acid,Hydroponics,Booting,Roelfs_parent,a
+3_4_dihydroxybenzoic_acid,Hydroponics,Flowering,Roelfs_BNI,a
+3_4_dihydroxybenzoic_acid,Hydroponics,Flowering,Roelfs_parent,a
+3_4_dihydroxybenzoic_acid,Hydroponics,Flowering,Persia_44,a
+4_hydroxybenzoic_acid,Soil,Tillering,Persia_44,a
+4_hydroxybenzoic_acid,Soil,Tillering,Roelfs_BNI,a
+4_hydroxybenzoic_acid,Soil,Tillering,Roelfs_parent,a
+4_hydroxybenzoic_acid,Soil,Stem elongation,Roelfs_BNI,a
+4_hydroxybenzoic_acid,Soil,Stem elongation,Roelfs_parent,a
+4_hydroxybenzoic_acid,Soil,Stem elongation,Persia_44,a
+4_hydroxybenzoic_acid,Soil,Booting,Roelfs_parent,b
+4_hydroxybenzoic_acid,Soil,Booting,Roelfs_BNI,a
+4_hydroxybenzoic_acid,Soil,Booting,Persia_44,a
+4_hydroxybenzoic_acid,Soil,Flowering,Roelfs_parent,b
+4_hydroxybenzoic_acid,Soil,Flowering,Persia_44,a
+4_hydroxybenzoic_acid,Soil,Flowering,Roelfs_BNI,a
+4_hydroxybenzoic_acid,Hydroponics,Tillering,Roelfs_BNI,a
+4_hydroxybenzoic_acid,Hydroponics,Tillering,Persia_44,a
+4_hydroxybenzoic_acid,Hydroponics,Tillering,Roelfs_parent,a
+4_hydroxybenzoic_acid,Hydroponics,Stem elongation,Persia_44,a
+4_hydroxybenzoic_acid,Hydroponics,Stem elongation,Roelfs_parent,a
+4_hydroxybenzoic_acid,Hydroponics,Stem elongation,Roelfs_BNI,a
+4_hydroxybenzoic_acid,Hydroponics,Booting,Persia_44,a
+4_hydroxybenzoic_acid,Hydroponics,Booting,Roelfs_BNI,a
+4_hydroxybenzoic_acid,Hydroponics,Booting,Roelfs_parent,a
+4_hydroxybenzoic_acid,Hydroponics,Flowering,Roelfs_parent,a
+4_hydroxybenzoic_acid,Hydroponics,Flowering,Roelfs_BNI,a
+4_hydroxybenzoic_acid,Hydroponics,Flowering,Persia_44,a
+AAPO,Soil,Tillering,Roelfs_parent,a
+AAPO,Soil,Tillering,Persia_44,a
+AAPO,Soil,Tillering,Roelfs_BNI,a
+AAPO,Soil,Stem elongation,Persia_44,a
+AAPO,Soil,Stem elongation,Roelfs_parent,a
+AAPO,Soil,Stem elongation,Roelfs_BNI,a
+AAPO,Soil,Booting,Roelfs_BNI,a
+AAPO,Soil,Booting,Persia_44,a
+AAPO,Soil,Booting,Roelfs_parent,a
+AAPO,Soil,Flowering,Persia_44,a
+AAPO,Soil,Flowering,Roelfs_BNI,a
+AAPO,Soil,Flowering,Roelfs_parent,a
+AAPO,Hydroponics,Tillering,Persia_44,a
+AAPO,Hydroponics,Tillering,Roelfs_parent,a
+AAPO,Hydroponics,Tillering,Roelfs_BNI,a
+AAPO,Hydroponics,Stem elongation,Persia_44,a
+AAPO,Hydroponics,Stem elongation,Roelfs_BNI,a
+AAPO,Hydroponics,Stem elongation,Roelfs_parent,a
+AAPO,Hydroponics,Booting,Persia_44,a
+AAPO,Hydroponics,Booting,Roelfs_parent,a
+AAPO,Hydroponics,Booting,Roelfs_BNI,a
+AAPO,Hydroponics,Flowering,Persia_44,a
+AAPO,Hydroponics,Flowering,Roelfs_BNI,a
+AAPO,Hydroponics,Flowering,Roelfs_parent,a
+AMPO,Soil,Tillering,Persia_44,a
+AMPO,Soil,Tillering,Roelfs_parent,a
+AMPO,Soil,Tillering,Roelfs_BNI,a
+AMPO,Soil,Stem elongation,Persia_44,b
+AMPO,Soil,Stem elongation,Roelfs_parent,b
+AMPO,Soil,Stem elongation,Roelfs_BNI,a
+AMPO,Soil,Booting,Persia_44,a
+AMPO,Soil,Booting,Roelfs_parent,a
+AMPO,Soil,Booting,Roelfs_BNI,a
+AMPO,Soil,Flowering,Persia_44,c
+AMPO,Soil,Flowering,Roelfs_BNI,b
+AMPO,Soil,Flowering,Roelfs_parent,a
+AMPO,Hydroponics,Tillering,Persia_44,a
+AMPO,Hydroponics,Tillering,Roelfs_parent,a
+AMPO,Hydroponics,Tillering,Roelfs_BNI,a
+AMPO,Hydroponics,Stem elongation,Roelfs_BNI,a
+AMPO,Hydroponics,Stem elongation,Roelfs_parent,a
+AMPO,Hydroponics,Stem elongation,Persia_44,a
+AMPO,Hydroponics,Booting,Persia_44,a
+AMPO,Hydroponics,Booting,Roelfs_BNI,a
+AMPO,Hydroponics,Booting,Roelfs_parent,a
+AMPO,Hydroponics,Flowering,Roelfs_parent,b
+AMPO,Hydroponics,Flowering,Persia_44,b
+AMPO,Hydroponics,Flowering,Roelfs_BNI,a
+APO,Soil,Tillering,Persia_44,a
+APO,Soil,Tillering,Roelfs_parent,a
+APO,Soil,Tillering,Roelfs_BNI,a
+APO,Soil,Stem elongation,Roelfs_parent,a
+APO,Soil,Stem elongation,Persia_44,a
+APO,Soil,Stem elongation,Roelfs_BNI,a
+APO,Soil,Booting,Persia_44,a
+APO,Soil,Booting,Roelfs_parent,a
+APO,Soil,Booting,Roelfs_BNI,a
+APO,Soil,Flowering,Persia_44,b
+APO,Soil,Flowering,Roelfs_BNI,b
+APO,Soil,Flowering,Roelfs_parent,a
+APO,Hydroponics,Tillering,Persia_44,a
+APO,Hydroponics,Tillering,Roelfs_BNI,a
+APO,Hydroponics,Tillering,Roelfs_parent,a
+APO,Hydroponics,Stem elongation,Persia_44,a
+APO,Hydroponics,Stem elongation,Roelfs_parent,a
+APO,Hydroponics,Stem elongation,Roelfs_BNI,a
+APO,Hydroponics,Booting,Persia_44,a
+APO,Hydroponics,Booting,Roelfs_BNI,a
+APO,Hydroponics,Booting,Roelfs_parent,a
+APO,Hydroponics,Flowering,Persia_44,a
+APO,Hydroponics,Flowering,Roelfs_parent,a
+APO,Hydroponics,Flowering,Roelfs_BNI,a
+BOA,Soil,Tillering,Roelfs_BNI,a
+BOA,Soil,Tillering,Persia_44,a
+BOA,Soil,Tillering,Roelfs_parent,a
+BOA,Soil,Stem elongation,Persia_44,a
+BOA,Soil,Stem elongation,Roelfs_parent,a
+BOA,Soil,Stem elongation,Roelfs_BNI,a
+BOA,Soil,Booting,Persia_44,b
+BOA,Soil,Booting,Roelfs_parent,b
+BOA,Soil,Booting,Roelfs_BNI,a
+BOA,Soil,Flowering,Persia_44,b
+BOA,Soil,Flowering,Roelfs_parent,ab
+BOA,Soil,Flowering,Roelfs_BNI,a
+BOA,Hydroponics,Tillering,Persia_44,a
+BOA,Hydroponics,Tillering,Roelfs_BNI,a
+BOA,Hydroponics,Tillering,Roelfs_parent,a
+BOA,Hydroponics,Stem elongation,Persia_44,a
+BOA,Hydroponics,Stem elongation,Roelfs_parent,a
+BOA,Hydroponics,Stem elongation,Roelfs_BNI,a
+BOA,Hydroponics,Booting,Persia_44,b
+BOA,Hydroponics,Booting,Roelfs_parent,b
+BOA,Hydroponics,Booting,Roelfs_BNI,a
+BOA,Hydroponics,Flowering,Roelfs_parent,a
+BOA,Hydroponics,Flowering,Persia_44,a
+BOA,Hydroponics,Flowering,Roelfs_BNI,a
+DIBOA,Soil,Tillering,Roelfs_parent,a
+DIBOA,Soil,Tillering,Roelfs_BNI,a
+DIBOA,Soil,Tillering,Persia_44,a
+DIBOA,Soil,Stem elongation,Roelfs_BNI,a
+DIBOA,Soil,Stem elongation,Roelfs_parent,a
+DIBOA,Soil,Stem elongation,Persia_44,a
+DIBOA,Soil,Booting,Roelfs_BNI,a
+DIBOA,Soil,Booting,Persia_44,a
+DIBOA,Soil,Booting,Roelfs_parent,a
+DIBOA,Soil,Flowering,Roelfs_BNI,a
+DIBOA,Soil,Flowering,Persia_44,a
+DIBOA,Soil,Flowering,Roelfs_parent,a
+DIBOA,Hydroponics,Tillering,Roelfs_BNI,b
+DIBOA,Hydroponics,Tillering,Roelfs_parent,b
+DIBOA,Hydroponics,Tillering,Persia_44,a
+DIBOA,Hydroponics,Stem elongation,Roelfs_BNI,a
+DIBOA,Hydroponics,Stem elongation,Persia_44,a
+DIBOA,Hydroponics,Stem elongation,Roelfs_parent,a
+DIBOA,Hydroponics,Booting,Roelfs_parent,a
+DIBOA,Hydroponics,Booting,Roelfs_BNI,a
+DIBOA,Hydroponics,Booting,Persia_44,a
+DIBOA,Hydroponics,Flowering,Roelfs_BNI,a
+DIBOA,Hydroponics,Flowering,Roelfs_parent,a
+DIBOA,Hydroponics,Flowering,Persia_44,a
+DIBOA_Glc,Soil,Tillering,Roelfs_BNI,a
+DIBOA_Glc,Soil,Tillering,Roelfs_parent,a
+DIBOA_Glc,Soil,Tillering,Persia_44,a
+DIBOA_Glc,Soil,Stem elongation,Roelfs_BNI,a
+DIBOA_Glc,Soil,Stem elongation,Roelfs_parent,a
+DIBOA_Glc,Soil,Stem elongation,Persia_44,a
+DIBOA_Glc,Soil,Booting,Roelfs_BNI,a
+DIBOA_Glc,Soil,Booting,Roelfs_parent,a
+DIBOA_Glc,Soil,Booting,Persia_44,a
+DIBOA_Glc,Soil,Flowering,Roelfs_BNI,a
+DIBOA_Glc,Soil,Flowering,Roelfs_parent,a
+DIBOA_Glc,Soil,Flowering,Persia_44,a
+DIBOA_Glc,Hydroponics,Tillering,Persia_44,a
+DIBOA_Glc,Hydroponics,Tillering,Roelfs_parent,a
+DIBOA_Glc,Hydroponics,Tillering,Roelfs_BNI,a
+DIBOA_Glc,Hydroponics,Stem elongation,Persia_44,b
+DIBOA_Glc,Hydroponics,Stem elongation,Roelfs_BNI,b
+DIBOA_Glc,Hydroponics,Stem elongation,Roelfs_parent,a
+DIBOA_Glc,Hydroponics,Booting,Roelfs_BNI,a
+DIBOA_Glc,Hydroponics,Booting,Persia_44,a
+DIBOA_Glc,Hydroponics,Booting,Roelfs_parent,a
+DIBOA_Glc,Hydroponics,Flowering,Persia_44,a
+DIBOA_Glc,Hydroponics,Flowering,Roelfs_BNI,a
+DIBOA_Glc,Hydroponics,Flowering,Roelfs_parent,a
+DIBOA_Glc_Hex,Soil,Tillering,Persia_44,a
+DIBOA_Glc_Hex,Soil,Tillering,Roelfs_BNI,a
+DIBOA_Glc_Hex,Soil,Tillering,Roelfs_parent,a
+DIBOA_Glc_Hex,Soil,Stem elongation,Roelfs_parent,a
+DIBOA_Glc_Hex,Soil,Stem elongation,Roelfs_BNI,a
+DIBOA_Glc_Hex,Soil,Stem elongation,Persia_44,a
+DIBOA_Glc_Hex,Soil,Booting,Persia_44,a
+DIBOA_Glc_Hex,Soil,Booting,Roelfs_BNI,a
+DIBOA_Glc_Hex,Soil,Booting,Roelfs_parent,a
+DIBOA_Glc_Hex,Soil,Flowering,Roelfs_parent,a
+DIBOA_Glc_Hex,Soil,Flowering,Persia_44,a
+DIBOA_Glc_Hex,Soil,Flowering,Roelfs_BNI,a
+DIBOA_Glc_Hex,Hydroponics,Tillering,Roelfs_BNI,a
+DIBOA_Glc_Hex,Hydroponics,Tillering,Roelfs_parent,a
+DIBOA_Glc_Hex,Hydroponics,Tillering,Persia_44,a
+DIBOA_Glc_Hex,Hydroponics,Stem elongation,Roelfs_parent,b
+DIBOA_Glc_Hex,Hydroponics,Stem elongation,Persia_44,b
+DIBOA_Glc_Hex,Hydroponics,Stem elongation,Roelfs_BNI,a
+DIBOA_Glc_Hex,Hydroponics,Booting,Persia_44,a
+DIBOA_Glc_Hex,Hydroponics,Booting,Roelfs_parent,a
+DIBOA_Glc_Hex,Hydroponics,Booting,Roelfs_BNI,a
+DIBOA_Glc_Hex,Hydroponics,Flowering,Roelfs_BNI,a
+DIBOA_Glc_Hex,Hydroponics,Flowering,Persia_44,a
+DIBOA_Glc_Hex,Hydroponics,Flowering,Roelfs_parent,a
+DIMBOA,Soil,Tillering,Roelfs_parent,a
+DIMBOA,Soil,Tillering,Roelfs_BNI,a
+DIMBOA,Soil,Tillering,Persia_44,a
+DIMBOA,Soil,Stem elongation,Roelfs_BNI,b
+DIMBOA,Soil,Stem elongation,Roelfs_parent,b
+DIMBOA,Soil,Stem elongation,Persia_44,a
+DIMBOA,Soil,Booting,Roelfs_BNI,b
+DIMBOA,Soil,Booting,Roelfs_parent,ab
+DIMBOA,Soil,Booting,Persia_44,a
+DIMBOA,Soil,Flowering,Roelfs_BNI,a
+DIMBOA,Soil,Flowering,Persia_44,a
+DIMBOA,Soil,Flowering,Roelfs_parent,a
+DIMBOA,Hydroponics,Tillering,Roelfs_BNI,a
+DIMBOA,Hydroponics,Tillering,Persia_44,a
+DIMBOA,Hydroponics,Tillering,Roelfs_parent,a
+DIMBOA,Hydroponics,Stem elongation,Persia_44,a
+DIMBOA,Hydroponics,Stem elongation,Roelfs_BNI,a
+DIMBOA,Hydroponics,Stem elongation,Roelfs_parent,a
+DIMBOA,Hydroponics,Booting,Persia_44,a
+DIMBOA,Hydroponics,Booting,Roelfs_BNI,a
+DIMBOA,Hydroponics,Booting,Roelfs_parent,a
+DIMBOA,Hydroponics,Flowering,Roelfs_BNI,a
+DIMBOA,Hydroponics,Flowering,Persia_44,a
+DIMBOA,Hydroponics,Flowering,Roelfs_parent,a
+DIMBOA_Glc,Soil,Tillering,Persia_44,a
+DIMBOA_Glc,Soil,Tillering,Roelfs_BNI,a
+DIMBOA_Glc,Soil,Tillering,Roelfs_parent,a
+DIMBOA_Glc,Soil,Stem elongation,Roelfs_parent,a
+DIMBOA_Glc,Soil,Stem elongation,Roelfs_BNI,a
+DIMBOA_Glc,Soil,Stem elongation,Persia_44,a
+DIMBOA_Glc,Soil,Booting,Roelfs_parent,a
+DIMBOA_Glc,Soil,Booting,Roelfs_BNI,a
+DIMBOA_Glc,Soil,Booting,Persia_44,a
+DIMBOA_Glc,Soil,Flowering,Persia_44,a
+DIMBOA_Glc,Soil,Flowering,Roelfs_parent,a
+DIMBOA_Glc,Soil,Flowering,Roelfs_BNI,a
+DIMBOA_Glc,Hydroponics,Tillering,Persia_44,a
+DIMBOA_Glc,Hydroponics,Tillering,Roelfs_parent,a
+DIMBOA_Glc,Hydroponics,Tillering,Roelfs_BNI,a
+DIMBOA_Glc,Hydroponics,Stem elongation,Persia_44,a
+DIMBOA_Glc,Hydroponics,Stem elongation,Roelfs_parent,a
+DIMBOA_Glc,Hydroponics,Stem elongation,Roelfs_BNI,a
+DIMBOA_Glc,Hydroponics,Booting,Persia_44,a
+DIMBOA_Glc,Hydroponics,Booting,Roelfs_BNI,a
+DIMBOA_Glc,Hydroponics,Booting,Roelfs_parent,a
+DIMBOA_Glc,Hydroponics,Flowering,Persia_44,a
+DIMBOA_Glc,Hydroponics,Flowering,Roelfs_BNI,a
+DIMBOA_Glc,Hydroponics,Flowering,Roelfs_parent,a
+HBOA,Soil,Tillering,Roelfs_BNI,a
+HBOA,Soil,Tillering,Roelfs_parent,a
+HBOA,Soil,Tillering,Persia_44,a
+HBOA,Soil,Stem elongation,Roelfs_parent,a
+HBOA,Soil,Stem elongation,Persia_44,a
+HBOA,Soil,Stem elongation,Roelfs_BNI,a
+HBOA,Soil,Booting,Persia_44,b
+HBOA,Soil,Booting,Roelfs_parent,b
+HBOA,Soil,Booting,Roelfs_BNI,a
+HBOA,Soil,Flowering,Persia_44,b
+HBOA,Soil,Flowering,Roelfs_parent,ab
+HBOA,Soil,Flowering,Roelfs_BNI,a
+HBOA,Hydroponics,Tillering,Roelfs_BNI,a
+HBOA,Hydroponics,Tillering,Roelfs_parent,a
+HBOA,Hydroponics,Tillering,Persia_44,a
+HBOA,Hydroponics,Stem elongation,Persia_44,a
+HBOA,Hydroponics,Stem elongation,Roelfs_parent,a
+HBOA,Hydroponics,Stem elongation,Roelfs_BNI,a
+HBOA,Hydroponics,Booting,Persia_44,a
+HBOA,Hydroponics,Booting,Roelfs_parent,a
+HBOA,Hydroponics,Booting,Roelfs_BNI,a
+HBOA,Hydroponics,Flowering,Persia_44,b
+HBOA,Hydroponics,Flowering,Roelfs_parent,b
+HBOA,Hydroponics,Flowering,Roelfs_BNI,a
+HBOA_Glc,Soil,Tillering,Roelfs_BNI,a
+HBOA_Glc,Soil,Tillering,Roelfs_parent,a
+HBOA_Glc,Soil,Tillering,Persia_44,a
+HBOA_Glc,Soil,Stem elongation,Roelfs_BNI,a
+HBOA_Glc,Soil,Stem elongation,Roelfs_parent,a
+HBOA_Glc,Soil,Stem elongation,Persia_44,a
+HBOA_Glc,Soil,Booting,Roelfs_BNI,a
+HBOA_Glc,Soil,Booting,Roelfs_parent,a
+HBOA_Glc,Soil,Booting,Persia_44,a
+HBOA_Glc,Soil,Flowering,Roelfs_BNI,a
+HBOA_Glc,Soil,Flowering,Roelfs_parent,a
+HBOA_Glc,Soil,Flowering,Persia_44,a
+HBOA_Glc,Hydroponics,Tillering,Persia_44,a
+HBOA_Glc,Hydroponics,Tillering,Roelfs_parent,a
+HBOA_Glc,Hydroponics,Tillering,Roelfs_BNI,a
+HBOA_Glc,Hydroponics,Stem elongation,Persia_44,b
+HBOA_Glc,Hydroponics,Stem elongation,Roelfs_BNI,ab
+HBOA_Glc,Hydroponics,Stem elongation,Roelfs_parent,a
+HBOA_Glc,Hydroponics,Booting,Persia_44,a
+HBOA_Glc,Hydroponics,Booting,Roelfs_BNI,a
+HBOA_Glc,Hydroponics,Booting,Roelfs_parent,a
+HBOA_Glc,Hydroponics,Flowering,Persia_44,b
+HBOA_Glc,Hydroponics,Flowering,Roelfs_parent,ab
+HBOA_Glc,Hydroponics,Flowering,Roelfs_BNI,a
+HBOA_Glc_Hex,Soil,Tillering,Roelfs_parent,b
+HBOA_Glc_Hex,Soil,Tillering,Persia_44,b
+HBOA_Glc_Hex,Soil,Tillering,Roelfs_BNI,a
+HBOA_Glc_Hex,Soil,Stem elongation,Roelfs_parent,a
+HBOA_Glc_Hex,Soil,Stem elongation,Persia_44,a
+HBOA_Glc_Hex,Soil,Stem elongation,Roelfs_BNI,a
+HBOA_Glc_Hex,Soil,Booting,Roelfs_BNI,a
+HBOA_Glc_Hex,Soil,Booting,Roelfs_parent,a
+HBOA_Glc_Hex,Soil,Booting,Persia_44,a
+HBOA_Glc_Hex,Soil,Flowering,Persia_44,a
+HBOA_Glc_Hex,Soil,Flowering,Roelfs_parent,a
+HBOA_Glc_Hex,Soil,Flowering,Roelfs_BNI,a
+HBOA_Glc_Hex,Hydroponics,Tillering,Roelfs_parent,a
+HBOA_Glc_Hex,Hydroponics,Tillering,Persia_44,a
+HBOA_Glc_Hex,Hydroponics,Tillering,Roelfs_BNI,a
+HBOA_Glc_Hex,Hydroponics,Stem elongation,Persia_44,a
+HBOA_Glc_Hex,Hydroponics,Stem elongation,Roelfs_parent,a
+HBOA_Glc_Hex,Hydroponics,Stem elongation,Roelfs_BNI,a
+HBOA_Glc_Hex,Hydroponics,Booting,Persia_44,a
+HBOA_Glc_Hex,Hydroponics,Booting,Roelfs_BNI,a
+HBOA_Glc_Hex,Hydroponics,Booting,Roelfs_parent,a
+HBOA_Glc_Hex,Hydroponics,Flowering,Roelfs_parent,a
+HBOA_Glc_Hex,Hydroponics,Flowering,Persia_44,a
+HBOA_Glc_Hex,Hydroponics,Flowering,Roelfs_BNI,a
+HMBOA,Soil,Tillering,Roelfs_BNI,a
+HMBOA,Soil,Tillering,Persia_44,a
+HMBOA,Soil,Tillering,Roelfs_parent,a
+HMBOA,Soil,Stem elongation,Persia_44,a
+HMBOA,Soil,Stem elongation,Roelfs_parent,a
+HMBOA,Soil,Stem elongation,Roelfs_BNI,a
+HMBOA,Soil,Booting,Persia_44,a
+HMBOA,Soil,Booting,Roelfs_parent,a
+HMBOA,Soil,Booting,Roelfs_BNI,a
+HMBOA,Soil,Flowering,Persia_44,a
+HMBOA,Soil,Flowering,Roelfs_parent,a
+HMBOA,Soil,Flowering,Roelfs_BNI,a
+HMBOA,Hydroponics,Tillering,Persia_44,a
+HMBOA,Hydroponics,Tillering,Roelfs_parent,a
+HMBOA,Hydroponics,Tillering,Roelfs_BNI,a
+HMBOA,Hydroponics,Stem elongation,Persia_44,b
+HMBOA,Hydroponics,Stem elongation,Roelfs_parent,b
+HMBOA,Hydroponics,Stem elongation,Roelfs_BNI,a
+HMBOA,Hydroponics,Booting,Persia_44,a
+HMBOA,Hydroponics,Booting,Roelfs_BNI,a
+HMBOA,Hydroponics,Booting,Roelfs_parent,a
+HMBOA,Hydroponics,Flowering,Roelfs_parent,a
+HMBOA,Hydroponics,Flowering,Roelfs_BNI,a
+HMBOA,Hydroponics,Flowering,Persia_44,a
+HMBOA_Glc,Soil,Tillering,Roelfs_parent,a
+HMBOA_Glc,Soil,Tillering,Roelfs_BNI,a
+HMBOA_Glc,Soil,Tillering,Persia_44,a
+HMBOA_Glc,Soil,Stem elongation,Roelfs_parent,a
+HMBOA_Glc,Soil,Stem elongation,Roelfs_BNI,a
+HMBOA_Glc,Soil,Stem elongation,Persia_44,a
+HMBOA_Glc,Soil,Booting,Roelfs_BNI,a
+HMBOA_Glc,Soil,Booting,Roelfs_parent,a
+HMBOA_Glc,Soil,Booting,Persia_44,a
+HMBOA_Glc,Soil,Flowering,Persia_44,b
+HMBOA_Glc,Soil,Flowering,Roelfs_BNI,a
+HMBOA_Glc,Soil,Flowering,Roelfs_parent,a
+HMBOA_Glc,Hydroponics,Tillering,Persia_44,a
+HMBOA_Glc,Hydroponics,Tillering,Roelfs_parent,a
+HMBOA_Glc,Hydroponics,Tillering,Roelfs_BNI,a
+HMBOA_Glc,Hydroponics,Stem elongation,Persia_44,a
+HMBOA_Glc,Hydroponics,Stem elongation,Roelfs_parent,a
+HMBOA_Glc,Hydroponics,Stem elongation,Roelfs_BNI,a
+HMBOA_Glc,Hydroponics,Booting,Persia_44,a
+HMBOA_Glc,Hydroponics,Booting,Roelfs_BNI,a
+HMBOA_Glc,Hydroponics,Booting,Roelfs_parent,a
+HMBOA_Glc,Hydroponics,Flowering,Persia_44,a
+HMBOA_Glc,Hydroponics,Flowering,Roelfs_parent,a
+HMBOA_Glc,Hydroponics,Flowering,Roelfs_BNI,a
+MBOA,Soil,Tillering,Persia_44,b
+MBOA,Soil,Tillering,Roelfs_BNI,ab
+MBOA,Soil,Tillering,Roelfs_parent,a
+MBOA,Soil,Stem elongation,Roelfs_parent,b
+MBOA,Soil,Stem elongation,Roelfs_BNI,a
+MBOA,Soil,Stem elongation,Persia_44,a
+MBOA,Soil,Booting,Persia_44,b
+MBOA,Soil,Booting,Roelfs_parent,ab
+MBOA,Soil,Booting,Roelfs_BNI,a
+MBOA,Soil,Flowering,Persia_44,c
+MBOA,Soil,Flowering,Roelfs_BNI,b
+MBOA,Soil,Flowering,Roelfs_parent,a
+MBOA,Hydroponics,Tillering,Persia_44,b
+MBOA,Hydroponics,Tillering,Roelfs_parent,ab
+MBOA,Hydroponics,Tillering,Roelfs_BNI,a
+MBOA,Hydroponics,Stem elongation,Persia_44,a
+MBOA,Hydroponics,Stem elongation,Roelfs_parent,a
+MBOA,Hydroponics,Stem elongation,Roelfs_BNI,a
+MBOA,Hydroponics,Booting,Persia_44,a
+MBOA,Hydroponics,Booting,Roelfs_BNI,a
+MBOA,Hydroponics,Booting,Roelfs_parent,a
+MBOA,Hydroponics,Flowering,Roelfs_parent,a
+MBOA,Hydroponics,Flowering,Persia_44,a
+MBOA,Hydroponics,Flowering,Roelfs_BNI,a
+caffeic_acid,Soil,Tillering,Roelfs_BNI,a
+caffeic_acid,Soil,Tillering,Roelfs_parent,a
+caffeic_acid,Soil,Tillering,Persia_44,a
+caffeic_acid,Soil,Stem elongation,Roelfs_parent,a
+caffeic_acid,Soil,Stem elongation,Persia_44,a
+caffeic_acid,Soil,Stem elongation,Roelfs_BNI,a
+caffeic_acid,Soil,Booting,Roelfs_parent,b
+caffeic_acid,Soil,Booting,Persia_44,b
+caffeic_acid,Soil,Booting,Roelfs_BNI,a
+caffeic_acid,Soil,Flowering,Persia_44,a
+caffeic_acid,Soil,Flowering,Roelfs_parent,a
+caffeic_acid,Soil,Flowering,Roelfs_BNI,a
+caffeic_acid,Hydroponics,Tillering,Roelfs_BNI,a
+caffeic_acid,Hydroponics,Tillering,Roelfs_parent,a
+caffeic_acid,Hydroponics,Tillering,Persia_44,a
+caffeic_acid,Hydroponics,Stem elongation,Persia_44,a
+caffeic_acid,Hydroponics,Stem elongation,Roelfs_parent,a
+caffeic_acid,Hydroponics,Stem elongation,Roelfs_BNI,a
+caffeic_acid,Hydroponics,Booting,Roelfs_parent,a
+caffeic_acid,Hydroponics,Booting,Roelfs_BNI,a
+caffeic_acid,Hydroponics,Booting,Persia_44,a
+caffeic_acid,Hydroponics,Flowering,Roelfs_BNI,a
+caffeic_acid,Hydroponics,Flowering,Roelfs_parent,a
+caffeic_acid,Hydroponics,Flowering,Persia_44,a
+chlorogenic_acid,Soil,Tillering,Roelfs_BNI,a
+chlorogenic_acid,Soil,Tillering,Roelfs_parent,a
+chlorogenic_acid,Soil,Tillering,Persia_44,a
+chlorogenic_acid,Soil,Stem elongation,Persia_44,a
+chlorogenic_acid,Soil,Stem elongation,Roelfs_BNI,a
+chlorogenic_acid,Soil,Stem elongation,Roelfs_parent,a
+chlorogenic_acid,Soil,Booting,Roelfs_parent,b
+chlorogenic_acid,Soil,Booting,Roelfs_BNI,ab
+chlorogenic_acid,Soil,Booting,Persia_44,a
+chlorogenic_acid,Soil,Flowering,Roelfs_parent,a
+chlorogenic_acid,Soil,Flowering,Persia_44,a
+chlorogenic_acid,Soil,Flowering,Roelfs_BNI,a
+chlorogenic_acid,Hydroponics,Tillering,Persia_44,a
+chlorogenic_acid,Hydroponics,Tillering,Roelfs_parent,a
+chlorogenic_acid,Hydroponics,Tillering,Roelfs_BNI,a
+chlorogenic_acid,Hydroponics,Stem elongation,Persia_44,a
+chlorogenic_acid,Hydroponics,Stem elongation,Roelfs_parent,a
+chlorogenic_acid,Hydroponics,Stem elongation,Roelfs_BNI,a
+chlorogenic_acid,Hydroponics,Booting,Roelfs_BNI,a
+chlorogenic_acid,Hydroponics,Booting,Persia_44,a
+chlorogenic_acid,Hydroponics,Booting,Roelfs_parent,a
+chlorogenic_acid,Hydroponics,Flowering,Roelfs_parent,a
+chlorogenic_acid,Hydroponics,Flowering,Roelfs_BNI,a
+chlorogenic_acid,Hydroponics,Flowering,Persia_44,a
+cinnamic_acid,Soil,Tillering,Roelfs_parent,a
+cinnamic_acid,Soil,Tillering,Persia_44,a
+cinnamic_acid,Soil,Tillering,Roelfs_BNI,a
+cinnamic_acid,Soil,Stem elongation,Roelfs_parent,a
+cinnamic_acid,Soil,Stem elongation,Roelfs_BNI,a
+cinnamic_acid,Soil,Stem elongation,Persia_44,a
+cinnamic_acid,Soil,Booting,Roelfs_parent,a
+cinnamic_acid,Soil,Booting,Persia_44,a
+cinnamic_acid,Soil,Booting,Roelfs_BNI,a
+cinnamic_acid,Soil,Flowering,Roelfs_parent,a
+cinnamic_acid,Soil,Flowering,Persia_44,a
+cinnamic_acid,Soil,Flowering,Roelfs_BNI,a
+cinnamic_acid,Hydroponics,Tillering,Roelfs_BNI,a
+cinnamic_acid,Hydroponics,Tillering,Persia_44,a
+cinnamic_acid,Hydroponics,Tillering,Roelfs_parent,a
+cinnamic_acid,Hydroponics,Stem elongation,Persia_44,a
+cinnamic_acid,Hydroponics,Stem elongation,Roelfs_BNI,a
+cinnamic_acid,Hydroponics,Stem elongation,Roelfs_parent,a
+cinnamic_acid,Hydroponics,Booting,Persia_44,a
+cinnamic_acid,Hydroponics,Booting,Roelfs_BNI,a
+cinnamic_acid,Hydroponics,Booting,Roelfs_parent,a
+cinnamic_acid,Hydroponics,Flowering,Roelfs_BNI,a
+cinnamic_acid,Hydroponics,Flowering,Persia_44,a
+cinnamic_acid,Hydroponics,Flowering,Roelfs_parent,a
+coumaric_acid,Soil,Tillering,Roelfs_BNI,a
+coumaric_acid,Soil,Tillering,Persia_44,a
+coumaric_acid,Soil,Tillering,Roelfs_parent,a
+coumaric_acid,Soil,Stem elongation,Roelfs_parent,a
+coumaric_acid,Soil,Stem elongation,Persia_44,a
+coumaric_acid,Soil,Stem elongation,Roelfs_BNI,a
+coumaric_acid,Soil,Booting,Roelfs_parent,b
+coumaric_acid,Soil,Booting,Persia_44,a
+coumaric_acid,Soil,Booting,Roelfs_BNI,a
+coumaric_acid,Soil,Flowering,Roelfs_parent,b
+coumaric_acid,Soil,Flowering,Persia_44,b
+coumaric_acid,Soil,Flowering,Roelfs_BNI,a
+coumaric_acid,Hydroponics,Tillering,Persia_44,b
+coumaric_acid,Hydroponics,Tillering,Roelfs_parent,b
+coumaric_acid,Hydroponics,Tillering,Roelfs_BNI,a
+coumaric_acid,Hydroponics,Stem elongation,Roelfs_BNI,a
+coumaric_acid,Hydroponics,Stem elongation,Persia_44,a
+coumaric_acid,Hydroponics,Stem elongation,Roelfs_parent,a
+coumaric_acid,Hydroponics,Booting,Persia_44,b
+coumaric_acid,Hydroponics,Booting,Roelfs_BNI,b
+coumaric_acid,Hydroponics,Booting,Roelfs_parent,a
+coumaric_acid,Hydroponics,Flowering,Roelfs_parent,a
+coumaric_acid,Hydroponics,Flowering,Roelfs_BNI,a
+coumaric_acid,Hydroponics,Flowering,Persia_44,a
+ferulic_acid,Soil,Tillering,Persia_44,a
+ferulic_acid,Soil,Tillering,Roelfs_BNI,a
+ferulic_acid,Soil,Tillering,Roelfs_parent,a
+ferulic_acid,Soil,Stem elongation,Roelfs_BNI,a
+ferulic_acid,Soil,Stem elongation,Roelfs_parent,a
+ferulic_acid,Soil,Stem elongation,Persia_44,a
+ferulic_acid,Soil,Booting,Roelfs_parent,b
+ferulic_acid,Soil,Booting,Persia_44,ab
+ferulic_acid,Soil,Booting,Roelfs_BNI,a
+ferulic_acid,Soil,Flowering,Roelfs_parent,c
+ferulic_acid,Soil,Flowering,Persia_44,b
+ferulic_acid,Soil,Flowering,Roelfs_BNI,a
+ferulic_acid,Hydroponics,Tillering,Persia_44,a
+ferulic_acid,Hydroponics,Tillering,Roelfs_parent,a
+ferulic_acid,Hydroponics,Tillering,Roelfs_BNI,a
+ferulic_acid,Hydroponics,Stem elongation,Roelfs_parent,a
+ferulic_acid,Hydroponics,Stem elongation,Persia_44,a
+ferulic_acid,Hydroponics,Stem elongation,Roelfs_BNI,a
+ferulic_acid,Hydroponics,Booting,Persia_44,b
+ferulic_acid,Hydroponics,Booting,Roelfs_BNI,b
+ferulic_acid,Hydroponics,Booting,Roelfs_parent,a
+ferulic_acid,Hydroponics,Flowering,Roelfs_parent,a
+ferulic_acid,Hydroponics,Flowering,Persia_44,a
+ferulic_acid,Hydroponics,Flowering,Roelfs_BNI,a
+salicylic_acid,Soil,Tillering,Roelfs_BNI,b
+salicylic_acid,Soil,Tillering,Persia_44,b
+salicylic_acid,Soil,Tillering,Roelfs_parent,a
+salicylic_acid,Soil,Stem elongation,Roelfs_BNI,a
+salicylic_acid,Soil,Stem elongation,Persia_44,a
+salicylic_acid,Soil,Stem elongation,Roelfs_parent,a
+salicylic_acid,Soil,Booting,Roelfs_parent,a
+salicylic_acid,Soil,Booting,Persia_44,a
+salicylic_acid,Soil,Booting,Roelfs_BNI,a
+salicylic_acid,Soil,Flowering,Persia_44,b
+salicylic_acid,Soil,Flowering,Roelfs_parent,ab
+salicylic_acid,Soil,Flowering,Roelfs_BNI,a
+salicylic_acid,Hydroponics,Tillering,Persia_44,a
+salicylic_acid,Hydroponics,Tillering,Roelfs_parent,a
+salicylic_acid,Hydroponics,Tillering,Roelfs_BNI,a
+salicylic_acid,Hydroponics,Stem elongation,Roelfs_BNI,a
+salicylic_acid,Hydroponics,Stem elongation,Persia_44,a
+salicylic_acid,Hydroponics,Stem elongation,Roelfs_parent,a
+salicylic_acid,Hydroponics,Booting,Roelfs_parent,a
+salicylic_acid,Hydroponics,Booting,Roelfs_BNI,a
+salicylic_acid,Hydroponics,Booting,Persia_44,a
+salicylic_acid,Hydroponics,Flowering,Roelfs_BNI,a
+salicylic_acid,Hydroponics,Flowering,Persia_44,a
+salicylic_acid,Hydroponics,Flowering,Roelfs_parent,a
+syringic_acid,Soil,Tillering,Roelfs_BNI,a
+syringic_acid,Soil,Tillering,Persia_44,a
+syringic_acid,Soil,Tillering,Roelfs_parent,a
+syringic_acid,Soil,Stem elongation,Persia_44,a
+syringic_acid,Soil,Stem elongation,Roelfs_parent,a
+syringic_acid,Soil,Stem elongation,Roelfs_BNI,a
+syringic_acid,Soil,Booting,Roelfs_parent,a
+syringic_acid,Soil,Booting,Persia_44,a
+syringic_acid,Soil,Booting,Roelfs_BNI,a
+syringic_acid,Soil,Flowering,Persia_44,b
+syringic_acid,Soil,Flowering,Roelfs_BNI,ab
+syringic_acid,Soil,Flowering,Roelfs_parent,a
+syringic_acid,Hydroponics,Tillering,Persia_44,a
+syringic_acid,Hydroponics,Tillering,Roelfs_parent,a
+syringic_acid,Hydroponics,Tillering,Roelfs_BNI,a
+syringic_acid,Hydroponics,Stem elongation,Persia_44,a
+syringic_acid,Hydroponics,Stem elongation,Roelfs_parent,a
+syringic_acid,Hydroponics,Stem elongation,Roelfs_BNI,a
+syringic_acid,Hydroponics,Booting,Persia_44,b
+syringic_acid,Hydroponics,Booting,Roelfs_BNI,ab
+syringic_acid,Hydroponics,Booting,Roelfs_parent,a
+syringic_acid,Hydroponics,Flowering,Roelfs_parent,a
+syringic_acid,Hydroponics,Flowering,Persia_44,a
+syringic_acid,Hydroponics,Flowering,Roelfs_BNI,a
+syringic_acid_like,Soil,Tillering,Persia_44,a
+syringic_acid_like,Soil,Tillering,Roelfs_parent,a
+syringic_acid_like,Soil,Tillering,Roelfs_BNI,a
+syringic_acid_like,Soil,Stem elongation,Roelfs_BNI,b
+syringic_acid_like,Soil,Stem elongation,Roelfs_parent,b
+syringic_acid_like,Soil,Stem elongation,Persia_44,a
+syringic_acid_like,Soil,Booting,Roelfs_parent,b
+syringic_acid_like,Soil,Booting,Roelfs_BNI,b
+syringic_acid_like,Soil,Booting,Persia_44,a
+syringic_acid_like,Soil,Flowering,Roelfs_BNI,b
+syringic_acid_like,Soil,Flowering,Roelfs_parent,b
+syringic_acid_like,Soil,Flowering,Persia_44,a
+syringic_acid_like,Hydroponics,Tillering,Roelfs_BNI,b
+syringic_acid_like,Hydroponics,Tillering,Roelfs_parent,ab
+syringic_acid_like,Hydroponics,Tillering,Persia_44,a
+syringic_acid_like,Hydroponics,Stem elongation,Persia_44,a
+syringic_acid_like,Hydroponics,Stem elongation,Roelfs_parent,a
+syringic_acid_like,Hydroponics,Stem elongation,Roelfs_BNI,a
+syringic_acid_like,Hydroponics,Booting,Roelfs_BNI,a
+syringic_acid_like,Hydroponics,Booting,Persia_44,a
+syringic_acid_like,Hydroponics,Booting,Roelfs_parent,a
+syringic_acid_like,Hydroponics,Flowering,Persia_44,a
+syringic_acid_like,Hydroponics,Flowering,Roelfs_BNI,a
+syringic_acid_like,Hydroponics,Flowering,Roelfs_parent,a
+vanillic_acid,Soil,Tillering,Persia_44,b
+vanillic_acid,Soil,Tillering,Roelfs_BNI,b
+vanillic_acid,Soil,Tillering,Roelfs_parent,a
+vanillic_acid,Soil,Stem elongation,Roelfs_BNI,a
+vanillic_acid,Soil,Stem elongation,Persia_44,a
+vanillic_acid,Soil,Stem elongation,Roelfs_parent,a
+vanillic_acid,Soil,Booting,Roelfs_parent,b
+vanillic_acid,Soil,Booting,Roelfs_BNI,ab
+vanillic_acid,Soil,Booting,Persia_44,a
+vanillic_acid,Soil,Flowering,Roelfs_parent,b
+vanillic_acid,Soil,Flowering,Persia_44,b
+vanillic_acid,Soil,Flowering,Roelfs_BNI,a
+vanillic_acid,Hydroponics,Tillering,Roelfs_BNI,a
+vanillic_acid,Hydroponics,Tillering,Roelfs_parent,a
+vanillic_acid,Hydroponics,Tillering,Persia_44,a
+vanillic_acid,Hydroponics,Stem elongation,Persia_44,a
+vanillic_acid,Hydroponics,Stem elongation,Roelfs_parent,a
+vanillic_acid,Hydroponics,Stem elongation,Roelfs_BNI,a
+vanillic_acid,Hydroponics,Booting,Persia_44,b
+vanillic_acid,Hydroponics,Booting,Roelfs_BNI,ab
+vanillic_acid,Hydroponics,Booting,Roelfs_parent,a
+vanillic_acid,Hydroponics,Flowering,Roelfs_parent,a
+vanillic_acid,Hydroponics,Flowering,Persia_44,a
+vanillic_acid,Hydroponics,Flowering,Roelfs_BNI,a

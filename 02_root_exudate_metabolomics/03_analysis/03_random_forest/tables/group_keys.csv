@@ -1,0 +1,9 @@
+condition,stage
+Soil,Tillering
+Soil,Stem elongation
+Soil,Booting
+Soil,Flowering
+Hydroponics,Tillering
+Hydroponics,Stem elongation
+Hydroponics,Booting
+Hydroponics,Flowering

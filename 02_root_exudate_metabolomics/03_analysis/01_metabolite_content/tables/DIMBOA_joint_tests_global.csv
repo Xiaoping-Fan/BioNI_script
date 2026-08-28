@@ -1,0 +1,9 @@
+compound,model_type,p_stars,model term,df1,df2,F.ratio,p.value
+DIMBOA,gls_varIdent,***,condition,1,56,16.922,1.2889338276164035e-4
+DIMBOA,gls_varIdent,***,stage,3,56,7.215,3.536228262711438e-4
+DIMBOA,gls_varIdent,n.s.,genotype,2,56,0.572,0.5674498936506827
+DIMBOA,gls_varIdent,***,condition:stage,3,56,6.608,6.680987797916786e-4
+DIMBOA,gls_varIdent,n.s.,condition:genotype,2,56,0.541,0.585238442903729
+DIMBOA,gls_varIdent,n.s.,stage:genotype,6,56,0.711,0.6422776860732723
+DIMBOA,gls_varIdent,n.s.,condition:stage:genotype,6,56,0.75,0.6120992010163296
+DIMBOA,gls_varIdent,,(confounded),0,56,NA,NA

@@ -1,0 +1,157 @@
+"soil_compartment","stage","genotype","Phylum_plot","mean_contribution_percent"
+"Rhizosphere","Tillering","Roelfs_parent","Acidobacteriota",4.88385663223997
+"Rhizosphere","Tillering","Roelfs_parent","Actinomycetota",5.96725187627108
+"Rhizosphere","Tillering","Roelfs_parent","Chloroflexota",7.0563202746663
+"Rhizosphere","Tillering","Roelfs_parent","Eisenbacteria",-0.14864998789457
+"Rhizosphere","Tillering","Roelfs_parent","Gemmatimonadota",0.0353828692097555
+"Rhizosphere","Tillering","Roelfs_parent","Methylomirabilota",0.229879336523887
+"Rhizosphere","Tillering","Roelfs_parent","Other",0.888259335449208
+"Rhizosphere","Tillering","Roelfs_parent","Patescibacteria",0.157819068915885
+"Rhizosphere","Tillering","Roelfs_parent","Planctomycetota",6.90839347867979
+"Rhizosphere","Tillering","Roelfs_parent","Pseudomonadota",1.43809543621974
+"Rhizosphere","Tillering","Roelfs_parent","Thermoproteota",3.78876058419111
+"Rhizosphere","Tillering","Roelfs_parent","Unassigned",1.28255845566789
+"Rhizosphere","Tillering","Roelfs_parent","Verrucomicrobiota",6.83175404622601
+"Rhizosphere","Tillering","Roelfs_BNI","Acidobacteriota",3.67081646319177
+"Rhizosphere","Tillering","Roelfs_BNI","Actinomycetota",0.626956271975584
+"Rhizosphere","Tillering","Roelfs_BNI","Chloroflexota",3.82228692208366
+"Rhizosphere","Tillering","Roelfs_BNI","Eisenbacteria",-0.148376894282332
+"Rhizosphere","Tillering","Roelfs_BNI","Gemmatimonadota",-0.201178055332015
+"Rhizosphere","Tillering","Roelfs_BNI","Methylomirabilota",0.099099417399389
+"Rhizosphere","Tillering","Roelfs_BNI","Other",0.16415425993759
+"Rhizosphere","Tillering","Roelfs_BNI","Patescibacteria",0.0679107538951146
+"Rhizosphere","Tillering","Roelfs_BNI","Planctomycetota",5.17306683069164
+"Rhizosphere","Tillering","Roelfs_BNI","Pseudomonadota",-0.644642458227384
+"Rhizosphere","Tillering","Roelfs_BNI","Thermoproteota",2.86378394711465
+"Rhizosphere","Tillering","Roelfs_BNI","Unassigned",0.639145160755547
+"Rhizosphere","Tillering","Roelfs_BNI","Verrucomicrobiota",5.75513260076564
+"Rhizosphere","Tillering","Persia_44","Acidobacteriota",5.76675368418392
+"Rhizosphere","Tillering","Persia_44","Actinomycetota",5.61370019794821
+"Rhizosphere","Tillering","Persia_44","Chloroflexota",6.8940786354022
+"Rhizosphere","Tillering","Persia_44","Eisenbacteria",0.00315278180862404
+"Rhizosphere","Tillering","Persia_44","Gemmatimonadota",0.0784969252984511
+"Rhizosphere","Tillering","Persia_44","Methylomirabilota",0.257845160861223
+"Rhizosphere","Tillering","Persia_44","Other",0.779510696045189
+"Rhizosphere","Tillering","Persia_44","Patescibacteria",0.141047757846918
+"Rhizosphere","Tillering","Persia_44","Planctomycetota",7.35344304544559
+"Rhizosphere","Tillering","Persia_44","Pseudomonadota",1.21961835793074
+"Rhizosphere","Tillering","Persia_44","Thermoproteota",3.28808387775758
+"Rhizosphere","Tillering","Persia_44","Unassigned",1.56205453004912
+"Rhizosphere","Tillering","Persia_44","Verrucomicrobiota",6.25507218804105
+"Rhizosphere","Stem elongation","Roelfs_parent","Acidobacteriota",-0.0254929508335373
+"Rhizosphere","Stem elongation","Roelfs_parent","Actinomycetota",-0.441946573542556
+"Rhizosphere","Stem elongation","Roelfs_parent","Chloroflexota",0.70097404345115
+"Rhizosphere","Stem elongation","Roelfs_parent","Eisenbacteria",-0.195931160198625
+"Rhizosphere","Stem elongation","Roelfs_parent","Gemmatimonadota",0.173559552353042
+"Rhizosphere","Stem elongation","Roelfs_parent","Methylomirabilota",-0.46144654454674
+"Rhizosphere","Stem elongation","Roelfs_parent","Other",1.58034453665073
+"Rhizosphere","Stem elongation","Roelfs_parent","Patescibacteria",1.69815615165465
+"Rhizosphere","Stem elongation","Roelfs_parent","Planctomycetota",1.96141592148007
+"Rhizosphere","Stem elongation","Roelfs_parent","Pseudomonadota",0.798619191886912
+"Rhizosphere","Stem elongation","Roelfs_parent","Thermoproteota",1.84126240813985
+"Rhizosphere","Stem elongation","Roelfs_parent","Unassigned",0.211450346173452
+"Rhizosphere","Stem elongation","Roelfs_parent","Verrucomicrobiota",1.88721883530197
+"Rhizosphere","Stem elongation","Roelfs_BNI","Acidobacteriota",-1.73116401471711
+"Rhizosphere","Stem elongation","Roelfs_BNI","Actinomycetota",-12.5036905719916
+"Rhizosphere","Stem elongation","Roelfs_BNI","Chloroflexota",-4.93373582123053
+"Rhizosphere","Stem elongation","Roelfs_BNI","Eisenbacteria",-0.00236456212993381
+"Rhizosphere","Stem elongation","Roelfs_BNI","Gemmatimonadota",-0.606431481718915
+"Rhizosphere","Stem elongation","Roelfs_BNI","Methylomirabilota",-0.142057309456727
+"Rhizosphere","Stem elongation","Roelfs_BNI","Other",0.124344051642983
+"Rhizosphere","Stem elongation","Roelfs_BNI","Patescibacteria",0.195754265200955
+"Rhizosphere","Stem elongation","Roelfs_BNI","Planctomycetota",-4.00189412667807
+"Rhizosphere","Stem elongation","Roelfs_BNI","Pseudomonadota",-4.21165737380858
+"Rhizosphere","Stem elongation","Roelfs_BNI","Thermoproteota",1.23332306553281
+"Rhizosphere","Stem elongation","Roelfs_BNI","Unassigned",-1.35394563216089
+"Rhizosphere","Stem elongation","Roelfs_BNI","Verrucomicrobiota",-1.73251783115165
+"Rhizosphere","Stem elongation","Persia_44","Acidobacteriota",0.423273874486353
+"Rhizosphere","Stem elongation","Persia_44","Actinomycetota",-1.95294268500244
+"Rhizosphere","Stem elongation","Persia_44","Chloroflexota",-0.039691031460115
+"Rhizosphere","Stem elongation","Persia_44","Eisenbacteria",-0.0932405144964955
+"Rhizosphere","Stem elongation","Persia_44","Gemmatimonadota",0.115166018379965
+"Rhizosphere","Stem elongation","Persia_44","Methylomirabilota",-0.187328215413507
+"Rhizosphere","Stem elongation","Persia_44","Other",0.604699624443217
+"Rhizosphere","Stem elongation","Persia_44","Patescibacteria",0.400760749879771
+"Rhizosphere","Stem elongation","Persia_44","Planctomycetota",0.283759599929771
+"Rhizosphere","Stem elongation","Persia_44","Pseudomonadota",0.189747418571756
+"Rhizosphere","Stem elongation","Persia_44","Thermoproteota",0.532921563324668
+"Rhizosphere","Stem elongation","Persia_44","Unassigned",-0.0572507965811047
+"Rhizosphere","Stem elongation","Persia_44","Verrucomicrobiota",-0.0843710140408908
+"Rhizosphere","Booting","Roelfs_parent","Acidobacteriota",5.35648679262423
+"Rhizosphere","Booting","Roelfs_parent","Actinomycetota",2.9134534620121
+"Rhizosphere","Booting","Roelfs_parent","Chloroflexota",6.22708080372434
+"Rhizosphere","Booting","Roelfs_parent","Eisenbacteria",0.00308819148743007
+"Rhizosphere","Booting","Roelfs_parent","Gemmatimonadota",0.0791498691734189
+"Rhizosphere","Booting","Roelfs_parent","Methylomirabilota",0.295018052124243
+"Rhizosphere","Booting","Roelfs_parent","Other",1.12071731410661
+"Rhizosphere","Booting","Roelfs_parent","Patescibacteria",0.47710825251246
+"Rhizosphere","Booting","Roelfs_parent","Planctomycetota",4.65100774272145
+"Rhizosphere","Booting","Roelfs_parent","Pseudomonadota",1.68348966978005
+"Rhizosphere","Booting","Roelfs_parent","Thermoproteota",2.30127555951491
+"Rhizosphere","Booting","Roelfs_parent","Unassigned",1.12354358974029
+"Rhizosphere","Booting","Roelfs_parent","Verrucomicrobiota",4.58702328608733
+"Rhizosphere","Booting","Roelfs_BNI","Acidobacteriota",0.719214277821232
+"Rhizosphere","Booting","Roelfs_BNI","Actinomycetota",-0.358591725867284
+"Rhizosphere","Booting","Roelfs_BNI","Chloroflexota",1.26694217143722
+"Rhizosphere","Booting","Roelfs_BNI","Eisenbacteria",0.046846891203795
+"Rhizosphere","Booting","Roelfs_BNI","Gemmatimonadota",-0.171676544757315
+"Rhizosphere","Booting","Roelfs_BNI","Methylomirabilota",0.083580635683123
+"Rhizosphere","Booting","Roelfs_BNI","Other",0.510647738001334
+"Rhizosphere","Booting","Roelfs_BNI","Patescibacteria",0.000564789907093369
+"Rhizosphere","Booting","Roelfs_BNI","Planctomycetota",0.463528823033167
+"Rhizosphere","Booting","Roelfs_BNI","Pseudomonadota",0.384005807173494
+"Rhizosphere","Booting","Roelfs_BNI","Thermoproteota",2.54632557771112
+"Rhizosphere","Booting","Roelfs_BNI","Unassigned",-0.118820508492045
+"Rhizosphere","Booting","Roelfs_BNI","Verrucomicrobiota",2.13036297538454
+"Rhizosphere","Booting","Persia_44","Acidobacteriota",1.02396875034893
+"Rhizosphere","Booting","Persia_44","Actinomycetota",-0.423177546624723
+"Rhizosphere","Booting","Persia_44","Chloroflexota",1.43224272878087
+"Rhizosphere","Booting","Persia_44","Eisenbacteria",-0.0847483299324822
+"Rhizosphere","Booting","Persia_44","Gemmatimonadota",0.223982487274797
+"Rhizosphere","Booting","Persia_44","Methylomirabilota",-0.278813723934136
+"Rhizosphere","Booting","Persia_44","Other",1.53344236980729
+"Rhizosphere","Booting","Persia_44","Patescibacteria",1.72415104372857
+"Rhizosphere","Booting","Persia_44","Planctomycetota",3.84308209610655
+"Rhizosphere","Booting","Persia_44","Pseudomonadota",0.955821494176171
+"Rhizosphere","Booting","Persia_44","Thermoproteota",2.34225102001879
+"Rhizosphere","Booting","Persia_44","Unassigned",1.09420506397358
+"Rhizosphere","Booting","Persia_44","Verrucomicrobiota",1.67235843672726
+"Rhizosphere","Flowering","Roelfs_parent","Acidobacteriota",2.3824618632059
+"Rhizosphere","Flowering","Roelfs_parent","Actinomycetota",-6.00571595321072
+"Rhizosphere","Flowering","Roelfs_parent","Chloroflexota",-0.72223046861196
+"Rhizosphere","Flowering","Roelfs_parent","Eisenbacteria",0.550389899128848
+"Rhizosphere","Flowering","Roelfs_parent","Gemmatimonadota",0.118554656499416
+"Rhizosphere","Flowering","Roelfs_parent","Methylomirabilota",0.439913897655406
+"Rhizosphere","Flowering","Roelfs_parent","Other",0.47867160713773
+"Rhizosphere","Flowering","Roelfs_parent","Patescibacteria",0.0759740859870035
+"Rhizosphere","Flowering","Roelfs_parent","Planctomycetota",-1.31459784336947
+"Rhizosphere","Flowering","Roelfs_parent","Pseudomonadota",-0.421760521651497
+"Rhizosphere","Flowering","Roelfs_parent","Thermoproteota",5.42278853371056
+"Rhizosphere","Flowering","Roelfs_parent","Unassigned",-0.4085972399942
+"Rhizosphere","Flowering","Roelfs_parent","Verrucomicrobiota",0.646982580663234
+"Rhizosphere","Flowering","Roelfs_BNI","Acidobacteriota",7.88775606312519
+"Rhizosphere","Flowering","Roelfs_BNI","Actinomycetota",8.30566492887609
+"Rhizosphere","Flowering","Roelfs_BNI","Chloroflexota",10.6518235847029
+"Rhizosphere","Flowering","Roelfs_BNI","Eisenbacteria",0.880541619514111
+"Rhizosphere","Flowering","Roelfs_BNI","Gemmatimonadota",0.941566260953533
+"Rhizosphere","Flowering","Roelfs_BNI","Methylomirabilota",1.18142417297223
+"Rhizosphere","Flowering","Roelfs_BNI","Other",1.80205402884288
+"Rhizosphere","Flowering","Roelfs_BNI","Patescibacteria",0.317939873135067
+"Rhizosphere","Flowering","Roelfs_BNI","Planctomycetota",4.75037449653489
+"Rhizosphere","Flowering","Roelfs_BNI","Pseudomonadota",4.58240711123504
+"Rhizosphere","Flowering","Roelfs_BNI","Thermoproteota",7.77023137471954
+"Rhizosphere","Flowering","Roelfs_BNI","Unassigned",2.0577984939296
+"Rhizosphere","Flowering","Roelfs_BNI","Verrucomicrobiota",6.28690048329222
+"Rhizosphere","Flowering","Persia_44","Acidobacteriota",3.14765093398876
+"Rhizosphere","Flowering","Persia_44","Actinomycetota",2.72857212274254
+"Rhizosphere","Flowering","Persia_44","Chloroflexota",3.98780712120125
+"Rhizosphere","Flowering","Persia_44","Eisenbacteria",0.34905064544236
+"Rhizosphere","Flowering","Persia_44","Gemmatimonadota",0.0547057157838744
+"Rhizosphere","Flowering","Persia_44","Methylomirabilota",0.277154605958894
+"Rhizosphere","Flowering","Persia_44","Other",0.769726672748533
+"Rhizosphere","Flowering","Persia_44","Patescibacteria",0.0265775961978927
+"Rhizosphere","Flowering","Persia_44","Planctomycetota",3.5810128592583
+"Rhizosphere","Flowering","Persia_44","Pseudomonadota",1.67178397653045
+"Rhizosphere","Flowering","Persia_44","Thermoproteota",3.20889293942303
+"Rhizosphere","Flowering","Persia_44","Unassigned",0.704951588642865
+"Rhizosphere","Flowering","Persia_44","Verrucomicrobiota",3.70338964382005

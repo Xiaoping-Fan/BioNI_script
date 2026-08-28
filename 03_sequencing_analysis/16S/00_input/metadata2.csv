@@ -1,0 +1,116 @@
+sampleID,sampling_date,genotype,Xiaoping_Pot ID,pot_id,replicate,stage,soil_compartment,Gene,concentration,260_280,260_230
+S001,20240610,Unplanted,C_1,C_S_1,1,T1,Unplanted,16S-rRNA,33.36,1.78,1.97
+S002,20240610,Unplanted,C_2,C_S_2,2,T1,Unplanted,16S-rRNA,48.8,1.88,2.07
+S003,20240610,Unplanted,C_3,C_S_3,3,T1,Unplanted,16S-rRNA,48.55,1.8,2
+S004,20240610,Unplanted,C_4,C_S_4,4,T1,Unplanted,16S-rRNA,47.05,1.83,1.89
+S005,20240621,Unplanted,C_1,C_S_5,1,T2,Unplanted,16S-rRNA,44.56,1.88,1.9
+S006,20240621,Unplanted,C_2,C_S_6,2,T2,Unplanted,16S-rRNA,45.95,1.76,1.86
+S007,20240621,Unplanted,C_3,C_S_7,3,T2,Unplanted,16S-rRNA,36.42,1.86,1.97
+S008,20240621,Unplanted,C_4,C_S_8,4,T2,Unplanted,16S-rRNA,38.54,1.82,1.79
+S009,20240623,Unplanted,C_1,C_S_9,1,T3,Unplanted,16S-rRNA,33.79,1.83,1.8
+S010,20240623,Unplanted,C_2,C_S_10,2,T3,Unplanted,16S-rRNA,34.28,1.86,1.96
+S011,20240623,Unplanted,C_3,C_S_11,3,T3,Unplanted,16S-rRNA,38.59,1.81,1.93
+S012,20240623,Unplanted,C_4,C_S_12,4,T3,Unplanted,16S-rRNA,37.6,1.9,1.81
+S013,20240625,Unplanted,C_1,C_S_13,1,T4,Unplanted,16S-rRNA,36.86,1.86,1.85
+S014,20240625,Unplanted,C_2,C_S_14,2,T4,Unplanted,16S-rRNA,29.07,1.9,1.82
+S015,20240625,Unplanted,C_3,C_S_15,3,T4,Unplanted,16S-rRNA,30.29,1.73,1.57
+S016,20240625,Unplanted,C_4,C_S_16,4,T4,Unplanted,16S-rRNA,24.67,1.8,1.69
+S017,20240702,Unplanted,C_1,C_S_17,1,T5,Unplanted,16S-rRNA,25.03,1.89,1.76
+S018,20240702,Unplanted,C_2,C_S_18,2,T5,Unplanted,16S-rRNA,28.46,1.83,1.65
+S019,20240702,Unplanted,C_3,C_S_19,3,T5,Unplanted,16S-rRNA,27.89,1.76,1.62
+S020,20240702,Unplanted,C_4,C_S_20,4,T5,Unplanted,16S-rRNA,37.96,1.89,2.02
+S021,20240717,Unplanted,C_1,C_S_21,1,T6,Unplanted,16S-rRNA,39.52,1.82,1.98
+S022,20240717,Unplanted,C_2,C_S_22,2,T6,Unplanted,16S-rRNA,26.95,1.9,1.83
+S023,20240717,Unplanted,C_3,C_S_23,3,T6,Unplanted,16S-rRNA,24.83,1.81,1.62
+S024,20240717,Unplanted,C_4,C_S_24,4,T6,Unplanted,16S-rRNA,22.47,1.85,1.76
+S025,20240610,Persia_44,P_02,P_S_02,1,Tillering,Rhizosphere-Extended,16S-rRNA,69.58,1.91,2.06
+S026,20240610,Persia_44,P_10,P_S_10,2,Tillering,Rhizosphere-Extended,16S-rRNA,55.65,1.87,1.92
+S027,20240610,Persia_44,P_16,P_S_16,3,Tillering,Rhizosphere-Extended,16S-rRNA,55.66,1.9,1.99
+S028,20240610,Persia_44,P_17,P_S_17,4,Tillering,Rhizosphere-Extended,16S-rRNA,57.49,1.84,1.93
+S029,20240623,Persia_44,P_01,P_S_01,1,Stem elongation,Rhizosphere-Extended,16S-rRNA,61.48,1.9,1.95
+S030,20240623,Persia_44,P_04,P_S_04,2,Stem elongation,Rhizosphere-Extended,16S-rRNA,75.61,1.9,2.2
+S031,20240623,Persia_44,P_11,P_S_11,3,Stem elongation,Rhizosphere-Extended,16S-rRNA,85.53,1.92,2.03
+S032,20240623,Persia_44,P_12,P_S_12,4,Stem elongation,Rhizosphere-Extended,16S-rRNA,48.04,1.79,1.83
+S033,20240621,Persia_44,P_03,P_S_03,1,Booting,Rhizosphere-Extended,16S-rRNA,77.52,1.88,2.19
+S034,20240621,Persia_44,P_06,P_S_06,2,Booting,Rhizosphere-Extended,16S-rRNA,58,1.86,1.94
+S035,20240621,Persia_44,P_08,P_S_08,3,Booting,Rhizosphere-Extended,16S-rRNA,32.33,1.75,1.35
+S036,20240621,Persia_44,P_19,P_S_19,4,Booting,Rhizosphere-Extended,16S-rRNA,31.87,1.72,1.87
+S037,20240702,Persia_44,P_05,P_S_05,1,Flowering,Rhizosphere-Extended,16S-rRNA,61.39,1.81,2.01
+S038,20240702,Persia_44,P_21,P_S_21,2,Flowering,Rhizosphere-Extended,16S-rRNA,41.67,1.73,1.8
+S039,20240702,Persia_44,P_22,P_S_22,3,Flowering,Rhizosphere-Extended,16S-rRNA,55.66,1.84,2.06
+S040,20240610,Roelfs_parent,R_02,R_S_02,1,Tillering,Rhizosphere-Extended,16S-rRNA,64.59,1.99,2.19
+S041,20240610,Roelfs_parent,R_04,R_S_04,2,Tillering,Rhizosphere-Extended,16S-rRNA,71.82,1.96,2.11
+S042,20240610,Roelfs_parent,R_07,R_S_07,3,Tillering,Rhizosphere-Extended,16S-rRNA,56.71,2,2.19
+S043,20240610,Roelfs_parent,R_15,R_S_15,4,Tillering,Rhizosphere-Extended,16S-rRNA,96.53,1.96,2.2
+S044,20240621,Roelfs_parent,R_05,R_S_05,1,Stem elongation,Rhizosphere-Extended,16S-rRNA,73.62,1.97,2.09
+S045,20240621,Roelfs_parent,R_12,R_S_12,2,Stem elongation,Rhizosphere-Extended,16S-rRNA,65.71,2.05,2.04
+S046,20240621,Roelfs_parent,R_17,R_S_17,3,Stem elongation,Rhizosphere-Extended,16S-rRNA,89.07,1.95,2.12
+S047,20240621,Roelfs_parent,R_22,R_S_22,4,Stem elongation,Rhizosphere-Extended,16S-rRNA,79.04,1.98,2.1
+S048,20240623,Roelfs_parent,R_08,R_S_08,1,Booting,Rhizosphere-Extended,16S-rRNA,65.21,1.94,2.17
+S049,20240623,Roelfs_parent,R_13,R_S_13,2,Booting,Rhizosphere-Extended,16S-rRNA,42.67,2.08,1.86
+S050,20240623,Roelfs_parent,R_20,R_S_20,3,Booting,Rhizosphere-Extended,16S-rRNA,47.01,2.05,2.04
+S051,20240623,Roelfs_parent,R_21,R_S_21,4,Booting,Rhizosphere-Extended,16S-rRNA,51.83,2.02,2.2
+S052,20240717,Roelfs_parent,R_01,R_S_01,1,Flowering,Rhizosphere-Extended,16S-rRNA,53.98,2.03,2.15
+S053,20240717,Roelfs_parent,R_03,R_S_03,2,Flowering,Rhizosphere-Extended,16S-rRNA,52.93,1.98,1.99
+S054,20240717,Roelfs_parent,R_11,R_S_11,3,Flowering,Rhizosphere-Extended,16S-rRNA,42.91,2.05,2.09
+S055,20240610,Roelfs_BNI,N_07,N_S_07,1,Tillering,Rhizosphere-Extended,16S-rRNA,65.21,1.97,2.16
+S056,20240610,Roelfs_BNI,N_10,N_S_10,2,Tillering,Rhizosphere-Extended,16S-rRNA,60.99,1.96,2.11
+S057,20240610,Roelfs_BNI,N_11,N_S_11,3,Tillering,Rhizosphere-Extended,16S-rRNA,89.47,1.97,2.2
+S058,20240610,Roelfs_BNI,N_17,N_S_17,4,Tillering,Rhizosphere-Extended,16S-rRNA,49.46,1.9,2.03
+S059,20240625,Roelfs_BNI,N_15,N_S_15,1,Stem elongation,Rhizosphere-Extended,16S-rRNA,66.11,1.94,2.1
+S060,20240625,Roelfs_BNI,N_19,N_S_19,2,Stem elongation,Rhizosphere-Extended,16S-rRNA,49.69,2.03,1.98
+S061,20240625,Roelfs_BNI,N_21,N_S_21,3,Stem elongation,Rhizosphere-Extended,16S-rRNA,83.22,1.98,2.21
+S062,20240625,Roelfs_BNI,N_22,N_S_22,4,Stem elongation,Rhizosphere-Extended,16S-rRNA,24.87,1.95,1.85
+S063,20240702,Roelfs_BNI,N_02,N_S_02,1,Booting,Rhizosphere-Extended,16S-rRNA,47,1.92,2.08
+S064,20240702,Roelfs_BNI,N_05,N_S_05,2,Booting,Rhizosphere-Extended,16S-rRNA,99.48,1.9,2.04
+S065,20240702,Roelfs_BNI,N_14,N_S_14,3,Booting,Rhizosphere-Extended,16S-rRNA,82.55,1.91,2.12
+S066,20240702,Roelfs_BNI,N_20,N_S_20,4,Booting,Rhizosphere-Extended,16S-rRNA,48.44,1.89,2.12
+S067,20240717,Roelfs_BNI,N_04,N_S_04,1,Flowering,Rhizosphere-Extended,16S-rRNA,62.62,1.94,2.01
+S068,20240717,Roelfs_BNI,N_06,N_S_06,2,Flowering,Rhizosphere-Extended,16S-rRNA,21.39,1.94,1.65
+S069,20240717,Roelfs_BNI,N_08,N_S_08,3,Flowering,Rhizosphere-Extended,16S-rRNA,52.02,1.93,2.07
+S070,20240717,Roelfs_BNI,N_18,N_S_18,4,Flowering,Rhizosphere-Extended,16S-rRNA,58.51,2,2
+S071,20240610,Persia_44,P_02,P_S_02,1,Tillering,Rhizosphere,16S-rRNA,32.97,1.94,2.11
+S072,20240610,Persia_44,P_10,P_S_10,2,Tillering,Rhizosphere,16S-rRNA,89.26,1.93,2.21
+S073,20240610,Persia_44,P_16,P_S_16,3,Tillering,Rhizosphere,16S-rRNA,63.46,1.91,2.11
+S074,20240610,Persia_44,P_17,P_S_17,4,Tillering,Rhizosphere,16S-rRNA,95.93,1.95,2.15
+S075,20240623,Persia_44,P_01,P_S_01,1,Stem elongation,Rhizosphere,16S-rRNA,85.75,1.89,2.04
+S076,20240623,Persia_44,P_04,P_S_04,2,Stem elongation,Rhizosphere,16S-rRNA,74.19,1.85,2.04
+S077,20240623,Persia_44,P_11,P_S_11,3,Stem elongation,Rhizosphere,16S-rRNA,77.16,1.92,2
+S078,20240623,Persia_44,P_12,P_S_12,4,Stem elongation,Rhizosphere,16S-rRNA,76.57,1.89,2.06
+S079,20240621,Persia_44,P_03,P_S_03,1,Booting,Rhizosphere,16S-rRNA,79.92,1.92,2.04
+S080,20240621,Persia_44,P_06,P_S_06,2,Booting,Rhizosphere,16S-rRNA,83.27,1.94,1.99
+S081,20240621,Persia_44,P_08,P_S_08,3,Booting,Rhizosphere,16S-rRNA,72.61,1.96,2.13
+S082,20240621,Persia_44,P_19,P_S_19,4,Booting,Rhizosphere,16S-rRNA,65.49,1.96,2.07
+S083,20240702,Persia_44,P_05,P_S_05,1,Flowering,Rhizosphere,16S-rRNA,64.6,1.91,2.06
+S084,20240702,Persia_44,P_21,P_S_21,2,Flowering,Rhizosphere,16S-rRNA,49.24,1.92,1.98
+S085,20240702,Persia_44,P_22,P_S_22,3,Flowering,Rhizosphere,16S-rRNA,62.42,1.94,2.07
+S086,20240610,Roelfs_parent,R_02,R_S_02,1,Tillering,Rhizosphere,16S-rRNA,65.64,1.91,2.13
+S087,20240610,Roelfs_parent,R_04,R_S_04,2,Tillering,Rhizosphere,16S-rRNA,53.13,1.93,1.94
+S089,20240610,Roelfs_parent,R_15,R_S_15,4,Tillering,Rhizosphere,16S-rRNA,87.2,1.89,2.15
+S090,20240621,Roelfs_parent,R_05,R_S_05,1,Stem elongation,Rhizosphere,16S-rRNA,77.31,1.9,2.11
+S091,20240621,Roelfs_parent,R_12,R_S_12,2,Stem elongation,Rhizosphere,16S-rRNA,106.16,1.91,2.23
+S092,20240621,Roelfs_parent,R_17,R_S_17,3,Stem elongation,Rhizosphere,16S-rRNA,92.38,1.94,2.12
+S093,20240621,Roelfs_parent,R_22,R_S_22,4,Stem elongation,Rhizosphere,16S-rRNA,80.28,1.87,2.06
+S094,20240623,Roelfs_parent,R_08,R_S_08,1,Booting,Rhizosphere,16S-rRNA,58.98,1.83,2.08
+S095,20240623,Roelfs_parent,R_13,R_S_13,2,Booting,Rhizosphere,16S-rRNA,61.57,1.88,2.12
+S096,20240623,Roelfs_parent,R_20,R_S_20,3,Booting,Rhizosphere,16S-rRNA,61.68,1.86,2.18
+S097,20240623,Roelfs_parent,R_21,R_S_21,4,Booting,Rhizosphere,16S-rRNA,69.89,1.89,2.01
+S098,20240717,Roelfs_parent,R_01,R_S_01,1,Flowering,Rhizosphere,16S-rRNA,56.05,1.86,2.06
+S099,20240717,Roelfs_parent,R_03,R_S_03,2,Flowering,Rhizosphere,16S-rRNA,77.83,1.88,2.11
+S100,20240717,Roelfs_parent,R_11,R_S_11,3,Flowering,Rhizosphere,16S-rRNA,57.74,1.86,2.03
+S101,20240610,Roelfs_BNI,N_07,N_S_07,1,Tillering,Rhizosphere,16S-rRNA,35.93,1.89,1.88
+S102,20240610,Roelfs_BNI,N_10,N_S_10,2,Tillering,Rhizosphere,16S-rRNA,109.71,1.89,2.11
+S103,20240610,Roelfs_BNI,N_11,N_S_11,3,Tillering,Rhizosphere,16S-rRNA,90.98,1.97,2.1
+S104,20240610,Roelfs_BNI,N_17,N_S_17,4,Tillering,Rhizosphere,16S-rRNA,103.92,1.95,2.04
+S105,20240625,Roelfs_BNI,N_15,N_S_15,1,Stem elongation,Rhizosphere,16S-rRNA,96.11,1.92,2.05
+S106,20240625,Roelfs_BNI,N_19,N_S_19,2,Stem elongation,Rhizosphere,16S-rRNA,95.23,1.92,2.12
+S107,20240625,Roelfs_BNI,N_21,N_S_21,3,Stem elongation,Rhizosphere,16S-rRNA,102.19,1.97,2.1
+S108,20240625,Roelfs_BNI,N_22,N_S_22,4,Stem elongation,Rhizosphere,16S-rRNA,104.14,1.9,2.02
+S109,20240702,Roelfs_BNI,N_02,N_S_02,1,Booting,Rhizosphere,16S-rRNA,113.46,1.91,2.08
+S110,20240702,Roelfs_BNI,N_05,N_S_05,2,Booting,Rhizosphere,16S-rRNA,95.69,1.92,2.11
+S111,20240702,Roelfs_BNI,N_14,N_S_14,3,Booting,Rhizosphere,16S-rRNA,90.83,1.9,2.07
+S112,20240702,Roelfs_BNI,N_20,N_S_20,4,Booting,Rhizosphere,16S-rRNA,89.71,1.87,2.05
+S113,20240717,Roelfs_BNI,N_04,N_S_04,1,Flowering,Rhizosphere,16S-rRNA,66.64,1.92,2.04
+S114,20240717,Roelfs_BNI,N_06,N_S_06,2,Flowering,Rhizosphere,16S-rRNA,77.3,1.96,2.08
+S115,20240717,Roelfs_BNI,N_08,N_S_08,3,Flowering,Rhizosphere,16S-rRNA,87.5,1.91,1.98
+S116,20240717,Roelfs_BNI,N_18,N_S_18,4,Flowering,Rhizosphere,16S-rRNA,86.66,1.87,1.97

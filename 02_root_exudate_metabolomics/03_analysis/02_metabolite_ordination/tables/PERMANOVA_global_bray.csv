@@ -1,0 +1,6 @@
+Term,Df,SumOfSqs,R2,F,p,distance,permutations
+condition,1,0.6806974072993639,0.22900290142271298,33.46569654798157,0.001,"Bray-Curtis (log1p), planted only",999
+genotype,2,0.12987209090169616,0.043692080080515006,3.1925051701104836,0.001,"Bray-Curtis (log1p), planted only",999
+stage,3,0.5272791531531866,0.17738932841077626,8.641022156726983,0.001,"Bray-Curtis (log1p), planted only",999
+Residual,80,1.6272122860455904,0.5474331630166531,NA,NA,"Bray-Curtis (log1p), planted only",999
+Total,86,2.972440100411107,1,NA,NA,"Bray-Curtis (log1p), planted only",999

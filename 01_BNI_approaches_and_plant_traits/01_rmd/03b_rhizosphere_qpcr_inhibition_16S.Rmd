@@ -1,0 +1,276 @@
+---
+title: "Rhizosphere qPCR inhibition"
+author: "Xiaoping Fan"
+date: "`r Sys.Date()`"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    toc_depth: 3
+    code_folding: hide
+    theme: flatly
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = TRUE,
+  warning = FALSE,
+  message = FALSE,
+  fig.width = 8,
+  fig.height = 4.5
+)
+
+source(here::here("R", "config.R"))
+source(here::here("R", "utils.R"))
+source(here::here("R", "bni_profiles_helpers.R"))
+
+library(dplyr)
+library(tidyr)
+library(purrr)
+library(tibble)
+library(stringr)
+library(ggplot2)
+library(grid)
+library(ggh4x)
+library(car)
+library(emmeans)
+library(multcomp)
+library(nlme)
+library(openxlsx)
+
+paths <- get_paths(ANALYSIS_STEPS[["bni_profiles"]])
+figure_dir <- file.path(paths$figures, "rhizosphere_qpcr")
+table_dir <- file.path(paths$tables, "rhizosphere_qpcr")
+
+walk(
+  c(figure_dir, table_dir),
+  dir.create,
+  recursive = TRUE,
+  showWarnings = FALSE
+)
+```
+
+## Purpose
+
+This document contains two supplementary rhizosphere qPCR inhibition analyses:
+16S rRNA gene (Prokaryotes) inhibition across developmental stages, usingt the 
+Gaussian-GLS workflow, with CLD letters across all samples.
+
+
+## 1. Input data and plotting constants
+
+```{r input-data}
+data_raw <- readRDS(INPUT$raw) |>
+  set_factor_levels()
+
+planted_genotypes <- setdiff(genotype_levels, "Unplanted")
+planted_cols <- genotype_cols[planted_genotypes]
+planted_fill_cols <- genotype_fill_cols[planted_genotypes]
+
+# Needed by make_indicator_panel().
+short_labels <- c(
+  inhib_aoa_rhizo = "qAOA",
+  inhib_16s_rhizo = "Prokaryotes",
+  inhib_aob_rhizo = "qAOB"
+)
+
+qpcr_target_levels <- c("AOA", "Prokaryotes", "AOB")
+
+qpcr_target_cols <- c(
+  "AOA" = "#e9a3c9",
+  "Prokaryotes" = "#999999",
+  "AOB" = "#a1d76a"
+)
+
+genotype_plot_labels <- c(
+  "Roelfs_parent" = "Roelfs parent",
+  "Roelfs_BNI" = "Roelfs BNI",
+  "Persia_44" = "Persia 44"
+)
+
+required_columns <- c(
+  "condition", "genotype", "stage", "replicate", "pot_id",
+  "bac16s_rhizo", "inhib_16s_rhizo",
+  "inhib_aoa_rhizo", "inhib_aob_rhizo"
+)
+
+missing_columns <- setdiff(required_columns, names(data_raw))
+if (length(missing_columns) > 0) {
+  stop(
+    "Missing required columns in INPUT$raw: ",
+    paste(missing_columns, collapse = ", ")
+  )
+}
+```
+
+## 2. 16S rRNA gene inhibition
+
+The 16S inhibition response is analysed exactly as the qAOA and qAOB
+inhibition responses in `03_bni_profiles.Rmd`: `run_gaussian_response()` is
+used with Tukey-adjusted genotype comparisons, and the existing
+`make_indicator_panel()` function is used for plotting.
+
+```{r qpcr-16s-statistics}
+inhib_16s_result <- run_gaussian_response(
+  data_raw, "inhib_16s_rhizo", cld_adjust = "tukey"
+)
+
+inhib_16s_joint_label <- condition_joint_p_label(
+  inhib_16s_result$joint_global
+)
+```
+
+
+```{r qpcr-16s-all-cell-posthoc-statistics}
+
+# ── Post-hoc comparisons across all genotype × stage combinations ─────
+
+# Use the same final Gaussian/GLS model fitted above.
+inhib_16s_model <- inhib_16s_result$model
+inhib_16s_model_data <- attr(inhib_16s_model, "model_data")
+
+# EMMs for all genotype × stage combinations.
+# No "by" variable is used: all 12 cell means belong to one comparison family.
+inhib_16s_cell_emmeans <- emmeans::emmeans(
+  inhib_16s_model,
+  ~ genotype * stage,
+  data = inhib_16s_model_data,
+  mode = EMM_MODE
+)
+
+# Tukey-adjusted pairwise comparisons among all genotype × stage cells.
+inhib_16s_cell_pairwise <- as.data.frame(
+  pairs(
+    inhib_16s_cell_emmeans,
+    adjust = "tukey"
+  )
+) |>
+  tibble::as_tibble()
+
+# One common CLD across all genotype × stage combinations.
+# Relabel so that the highest EMM is associated with "a".
+cld_letters <- "abcdefghijklmnopqrstuvwxyz"
+
+inhib_16s_cell_cld <- as.data.frame(
+  multcomp::cld(
+    inhib_16s_cell_emmeans,
+    Letters = cld_letters,
+    adjust = "tukey"
+  )
+) |>
+  tibble::as_tibble() |>
+  relabel_cld_group(cld_letters) |>
+  dplyr::mutate(
+    genotype = factor(genotype, levels = planted_genotypes),
+    stage = factor(stage, levels = stage_levels)
+  ) |>
+  dplyr::select(
+    genotype,
+    stage,
+    emmean,
+    SE,
+    df,
+    dplyr::any_of(c("lower.CL", "upper.CL")),
+    cld
+  ) |>
+  dplyr::arrange(stage, genotype)
+
+
+# with the common all-cell CLD for this plot
+inhib_16s_all_cell_summary <- inhib_16s_result$summary |>
+  dplyr::select(-cld) |>
+  dplyr::left_join(
+    inhib_16s_cell_cld |>
+      dplyr::select(genotype, stage, cld),
+    by = c("genotype", "stage")
+  )
+
+inhib_16s_cell_cld
+```
+
+```{r qpcr-16s-all-cell-posthoc-plot, fig.width=5, fig.height=4.5}
+
+fig_16s_all_cell_cld <- make_indicator_panel(
+  inhib_16s_all_cell_summary,
+  "inhib_16s_rhizo",
+  "Soil",
+  show_y_axis = TRUE,
+  show_condition_tag = FALSE,
+  y_limits = c(NA, 100)
+) +
+  annotate(
+    "text",
+    x = -Inf,
+    y = Inf,
+    label = inhib_16s_joint_label,
+    hjust = -0.02,
+    vjust = 1.05,
+    size = 1.55,
+    colour = "black",
+    lineheight = 1.0
+  )
+
+fig_16s_all_cell_cld
+
+save_figure(
+  fig_16s_all_cell_cld,
+  figure_dir,
+  "Fig_16S_all_genotype_stage_CLD",
+  width = 5,
+  height = 4.5
+)
+```
+
+
+```{r qpcr-16s-export}
+fig_16s_source <- summary_with_replicates(
+  data_raw,
+  inhib_16s_result$summary,
+  "inhib_16s_rhizo",
+  "Soil"
+)
+
+fig_16s_raw_qpcr <- data_raw |>
+  filter(condition == "Soil") |>
+  dplyr::select(
+    condition,
+    genotype,
+    stage,
+    replicate,
+    pot_id,
+    any_of("xiaoping_pot_id"),
+    bac16s_rhizo,
+    inhib_16s_rhizo
+  ) |>
+  arrange(stage, genotype, replicate)
+
+write_workbook(
+  list(
+    Source_data = fig_16s_source,
+    Raw_qPCR = fig_16s_raw_qpcr,
+    Model_selection = inhib_16s_result$model_info,
+    Joint_global = inhib_16s_result$joint_global,
+    Joint_condition = inhib_16s_result$joint_condition,
+    Condition_contrasts = inhib_16s_result$condition_contrasts,
+    Pairwise_genotype = inhib_16s_result$pairwise,
+    CLD = inhib_16s_result$cld,
+    EMMs_all_cells = as.data.frame(inhib_16s_cell_emmeans) |> tibble::as_tibble(),
+    Pairwise_all_cells = inhib_16s_cell_pairwise,
+    CLD_all_cells = inhib_16s_cell_cld,
+    Descriptive = inhib_16s_result$summary,
+    Cell_counts = inhib_16s_result$cell_counts,
+    Diagnostics = inhib_16s_result$diagnostics
+  ),
+  file.path(
+    table_dir,
+    "Rhizosphere_16S_inhibition_statistics.xlsx"
+  )
+)
+```
+
+
+## 3. Session information
+
+```{r session-info}
+sessionInfo()
+```
